@@ -499,6 +499,7 @@ export class GameRoom extends DurableObject {
     this.game = game;
     this.chess = chess;
     this.deadline = (await this.ctx.storage.get("deadline")) ?? null;
+    this.paused = (await this.ctx.storage.get("paused")) ?? null;
     return true;
   }
 
@@ -529,6 +530,8 @@ export class GameRoom extends DurableObject {
       if (msg.type === "undo") return this.onUndo(ws, att);
       if (msg.type === "undo_reply") return this.onUndoReply(ws, att, msg);
       if (msg.type === "chat") return this.onChat(ws, att, msg);
+      if (msg.type === "pause") return this.onPause(ws, att, true);
+      if (msg.type === "resume") return this.onPause(ws, att, false);
     });
   }
 
@@ -581,7 +584,7 @@ export class GameRoom extends DurableObject {
 
     ws.serializeAttachment({ gameId: g.id, pid, color });
     // ساعت فقط وقتی راه می‌افتد که هر دو بازیکن حاضر باشند؛ بازی‌های قدیمی تا آن موقع دست‌نخورده می‌مانند
-    if (g.mode === "duo" && g.status === "active" && !this.deadline) {
+    if (g.mode === "duo" && g.status === "active" && !this.deadline && this.paused == null) {
       const on = this.presence();
       if (on.w && on.b) await this.armClock();
     }
@@ -718,7 +721,30 @@ export class GameRoom extends DurableObject {
 
   /* ── ساعت: هر بازیکن برای هر حرکت یک دقیقه وقت دارد (بازیِ آنلاینِ دو نفره) ── */
 
+  // فقط حریفِ کسی که نوبتش است زمان را نگه می‌دارد یا راه می‌اندازد؛ با هر حرکت ساعت از نو شروع می‌شود
+  async onPause(ws, att, stop) {
+    const g = this.game;
+    const mine = att.color === "w" || att.color === "b";
+    if (g.mode !== "duo" || g.status !== "active" || !mine || att.color === this.chess.turn()) return;
+    if (stop && this.deadline && this.paused == null) {
+      this.paused = Math.max(1000, this.deadline - Date.now());
+      this.deadline = null;
+      await this.ctx.storage.delete("deadline");
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.put("paused", this.paused);
+    } else if (!stop && this.paused != null) {
+      this.deadline = Date.now() + this.paused;
+      this.paused = null;
+      await this.ctx.storage.delete("paused");
+      await this.ctx.storage.put("deadline", this.deadline);
+      await this.ctx.storage.setAlarm(this.deadline);
+    } else return;
+    this.broadcast();
+  }
+
   async armClock() {
+    this.paused = null;
+    await this.ctx.storage.delete("paused");
     const g = this.game;
     if (g.mode !== "duo" || g.status !== "active") {
       this.deadline = null;
@@ -782,6 +808,7 @@ export class GameRoom extends DurableObject {
       undoReq: this.undoReq || null,
       start: g.start_fen || null,
       left: this.deadline && g.status === "active" ? Math.max(0, this.deadline - Date.now()) : null,
+      paused: g.status === "active" ? this.paused ?? null : null,
       fen: chess.fen(), turn: chess.turn(), check: chess.inCheck(),
       moves: this.moves,
       legal: g.status === "active"
