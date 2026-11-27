@@ -824,12 +824,13 @@ const TURN_MS = 60000;
 let clockEnd = null;
 function paintClock() {
   if (!S) return;
-  const left = clockEnd == null || S.status !== "active" ? null : Math.max(0, clockEnd - performance.now());
+  const left = S.status !== "active" ? null : S.paused != null ? S.paused
+    : clockEnd == null ? null : Math.max(0, clockEnd - performance.now());
   for (const c of ["w", "b"]) {
     const el = document.querySelector(`#player-${c} .clock`);
     const on = left != null && S.turn === c;
     const secs = on ? Math.ceil(left / 1000) : 0;
-    const txt = on ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "";
+    const txt = on ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${S.paused != null ? " متوقف" : ""}` : "";
     if (el.textContent !== txt) el.textContent = txt;
     el.classList.toggle("low", on && secs <= 10);
   }
@@ -1113,6 +1114,12 @@ function renderActions() {
   else if ($("#resign-confirm").hidden) $("#resign").hidden = false;
   $("#again").hidden = S.status !== "over";
 
+  // توقفِ زمان: فقط برای حریفِ کسی که نوبتش است، در بازیِ آنلاین
+  const pause = $("#pause");
+  const rival = S.mode === "duo" && S.status === "active" && (S.you === "w" || S.you === "b") && S.you !== S.turn;
+  pause.hidden = !(rival && (S.left != null || S.paused != null));
+  pause.textContent = S.paused != null ? "ادامهٔ زمان حریف" : "توقف زمان حریف";
+
   // برگشت: در بازی با ربات و بازیِ روی یک دستگاه
   const undo = $("#undo");
   // در بازیِ آنلاین، برگشت فقط با رضایتِ حریف انجام می‌شود
@@ -1269,6 +1276,10 @@ function initTable() {
     catch { input.select(); document.execCommand("copy"); }
     $("#copy").textContent = "کپی شد";
     setTimeout(() => ($("#copy").textContent = "کپی"), 1600);
+  });
+
+  $("#pause").addEventListener("click", () => {
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ type: S?.paused != null ? "resume" : "pause" }));
   });
 
   $("#undo").addEventListener("click", () => {
