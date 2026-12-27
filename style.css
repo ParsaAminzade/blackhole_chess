@@ -1088,3 +1088,21 @@ html.plain .btn, html.plain .choice, html.plain .bot, html.plain .sq::before { t
 /* مودِ بهانه‌گیر: سایه‌ی راهنما ۳۰٪ کم‌رنگ‌تر (۰٫۷۲→۰٫۵۰، ۰٫۷۸→۰٫۵۵) */
 html.plain .sq.hint-from .pc-w { filter: drop-shadow(3.94px .69px 2.5px rgba(0, 0, 0, .504)); }
 html.plain .sq.hint-from .pc-b { filter: drop-shadow(3.94px .69px 2.5px rgba(0, 0, 0, .546)); }
+
+/* ═════════════ تمِ سبزِ کلاسیک ═════════════ */
+.t-row { display: flex; flex-wrap: wrap; }
+.t-row .btn { flex: 1 1 auto; padding-inline: 10px; }
+html.green body { background: #302e2b; }
+html.green .glass, html.green .board-frame { background: #262522; border-color: #3a3835; }
+html.green .btn.ghost { background: #3c3a37; }
+html.green .board { border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+html.green .sq { background: #ebecd0; }
+html.green .sq.d { background: #739552; }
+html.green .sq.last::before { background: rgba(245, 246, 105, .55); }
+html.green .sq.d.last::before { background: rgba(185, 202, 67, .85); }
+html.green .sq .coord { color: #739552; font-weight: 800; text-shadow: none; }
+html.green .sq.d .coord { color: #ebecd0; }
+html.green .pc-w { fill: #f9f9f9; stroke: #3d3b38; stroke-width: 2.2; }
+html.green .pc-b { fill: url(#pb); stroke: #2a2826; stroke-width: 1.8; }
+html.green .pc-w .dot { fill: #3d3b38; }
+html.green .pc-b .dot { fill: #b8b6b2; }
