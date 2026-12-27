@@ -413,9 +413,10 @@ async function syncBotGame(id, req, env) {
   if (!game) {
     const t = iso(body.startedAt);
     await env.DB.prepare(
-      `INSERT INTO games (id, mode, ${human}_id, ${human}_name, ${bot}_id, ${bot}_name, status, created_at, updated_at)
-       VALUES (?, 'bot', ?, ?, ?, ?, 'active', ?, ?)`
-    ).bind(id, pid, humanName, "bot:" + botId, botName, t, t).run();
+      `INSERT INTO games (id, mode, ${human}_id, ${human}_name, ${bot}_id, ${bot}_name, status, created_at, updated_at, start_fen)
+       VALUES (?, 'bot', ?, ?, ?, ?, 'active', ?, ?, ?)`
+    ).bind(id, pid, humanName, "bot:" + botId, botName, t, t,
+      typeof body.startFen === "string" && body.startFen.length < 100 ? body.startFen : null).run();
   }
   const { results: stored } = await env.DB.prepare(
     "SELECT san FROM moves WHERE game_id = ? ORDER BY ply"
@@ -426,7 +427,9 @@ async function syncBotGame(id, req, env) {
   while (have < stored.length && have < list.length && stored[have].san === String(list[have]?.san)) have++;
 
   // همه‌ی حرکت‌ها از اول بازبینی می‌شوند؛ حرکتِ غیرقانونی پذیرفته نمی‌شود
-  const chess = new Chess();
+  const startFen = typeof body.startFen === "string" && body.startFen.length < 100 ? body.startFen : null;
+  let chess;
+  try { chess = new Chess(startFen || undefined); } catch { return json({ error: "bad_fen" }, 400); }
   const inserts = [];
   if (have < stored.length) {
     inserts.push(env.DB.prepare("DELETE FROM moves WHERE game_id = ? AND ply > ?").bind(id, have));

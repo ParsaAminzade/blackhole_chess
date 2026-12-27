@@ -53,8 +53,13 @@ let LITE = Q !== "auto" ? Q === "low"
   : navigator.userAgentData?.mobile === true || matchMedia("(pointer: coarse)").matches
     || (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
 // مودِ افرادِ بهانه‌گیر: همه‌چیز معمولی، تیره و روان
-let PLAIN = store.get("eh.theme") === "plain";
-document.documentElement.classList.toggle("plain", PLAIN);
+let THEME = store.get("eh.theme") || "space";   // space | plain | green
+let PLAIN = THEME !== "space";
+const paintTheme = () => {
+  document.documentElement.classList.toggle("plain", PLAIN);
+  document.documentElement.classList.toggle("green", THEME === "green");
+};
+paintTheme();
 const setLite = (on) => {
   LITE = on;
   document.documentElement.classList.toggle("lite", on);
@@ -191,8 +196,10 @@ function route() {
     const b = botById(q.get("play"));
     if (!b) return go("menu");
     const t = new Date().toISOString();
+    let fen = q.get("fen") || null;
+    try { if (fen) new Chess(fen); } catch { fen = null; }   // چیدمانِ نادرست: از اولِ بازی
     botGame = {
-      id: "b" + randomId(9), botId: b.id, color: q.get("me") === "b" ? "b" : "w", startedAt: t, resigned: false, noClock: true,
+      id: "b" + randomId(9), botId: b.id, color: q.get("me") === "b" ? "b" : "w", startedAt: t, resigned: false, noClock: true, fen,
       moves: (q.get("moves") || "").split(",").filter(Boolean).slice(0, 300).map((san) => ({ san, at: t })),
     };
     thinking = null;
@@ -433,7 +440,7 @@ function initMenu() {
   const tBtns = [...document.querySelectorAll("[data-theme]")];
   const paintT = () => {
     for (const b of tBtns) {
-      const on = (b.dataset.theme === "plain") === PLAIN;
+      const on = b.dataset.theme === THEME;
       b.classList.toggle("primary", on);
       b.classList.toggle("ghost", !on);
       b.setAttribute("aria-pressed", on);
@@ -442,9 +449,10 @@ function initMenu() {
   paintT();
   for (const b of tBtns) {
     b.addEventListener("click", () => {
-      PLAIN = b.dataset.theme === "plain";
-      store.set("eh.theme", PLAIN ? "plain" : "space");
-      document.documentElement.classList.toggle("plain", PLAIN);
+      THEME = b.dataset.theme;
+      PLAIN = THEME !== "space";
+      store.set("eh.theme", THEME);
+      paintTheme();
       paintT();
     });
   }
@@ -560,7 +568,7 @@ function rowOf(mv, ply, at) {
 }
 
 function rebuildBot() {
-  bc = new Chess();
+  bc = new Chess(botGame.fen || undefined);
   botRows = [];
   try {
     botGame.moves.forEach((m, i) => botRows.push(rowOf(bc.move(m.san), i + 1, m.at)));
@@ -598,6 +606,7 @@ function botState() {
     watchers: 0,
     left: !o && botGame.deadline && !botGame.noClock ? Math.max(0, botGame.deadline - Date.now()) : null,
     fen: bc.fen(), turn: bc.turn(), check: bc.inCheck(),
+    start: botGame.fen || null,
     moves: botRows,
     legal: o ? [] : bc.moves({ verbose: true }).map(({ from, to, promotion }) => ({ from, to, promotion })),
   };
@@ -667,10 +676,10 @@ function askBot(botId, sans) {
     return new Promise((resolve) => {
       const id = ++askSeq;
       pending.set(id, (d) => resolve(d.retry ? askBot(botId, sans) : d.move));
-      worker.postMessage({ id, botId, sans, lite: LITE });
+      worker.postMessage({ id, botId, sans, lite: LITE, fen: botGame?.fen || null });
     });
   }
-  return import("./bot-engine.js").then((m) => new Promise((r) => setTimeout(() => r(m.chooseMove(botId, sans, Math.random, { lite: LITE })), 30)));
+  return import("./bot-engine.js").then((m) => new Promise((r) => setTimeout(() => r(m.chooseMove(botId, sans, Math.random, { lite: LITE, fen: botGame?.fen || null })), 30)));
 }
 
 function maybeThink() {
@@ -701,7 +710,7 @@ async function syncBot() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         pid, name: session.name, bot: { id: b.id, name: b.name }, color: g.color,
-        startedAt: g.startedAt, moves: g.moves, resigned: g.resigned, timeout: !!g.timedOut,
+        startedAt: g.startedAt, moves: g.moves, resigned: g.resigned, timeout: !!g.timedOut, startFen: g.fen || null,
       }),
     });
     ok = res.ok;
@@ -721,6 +730,7 @@ function downloadBotFile() {
   const botName = `ربات: ${b.name}`;
   const text = formatGame({
     id: botGame.id,
+    startFen: botGame.fen || null,
     white: botGame.color === "w" ? human : botName,
     black: botGame.color === "b" ? human : botName,
     me: botGame.color,

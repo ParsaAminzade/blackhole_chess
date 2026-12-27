@@ -233,7 +233,7 @@ export function chooseMove(botId, sans, rand = Math.random, opts = {}) {
     P.time = Math.round(P.time * 0.7);
   }
   const build = () => {
-    const c = new Chess();
+    const c = new Chess(opts.fen || undefined);
     const seen = new Map();
     let last = null;
     for (const s of sans) {
