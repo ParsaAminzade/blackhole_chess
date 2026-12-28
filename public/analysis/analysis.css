@@ -145,7 +145,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 /* ── مهره‌های خودتان ── */
-.pc.own { filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
-.pc.own .shade { transform-box: view-box; transform-origin: 50% 50%; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
+.pc.own { filter: none; }   /* بدون سایه‌ی بیرونی */
+/* سایه‌ی داخل ۲۷٪ از لبه‌اش به داخل جمع می‌شود */
+.pc.own .shade { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(.73); transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
 /* سرنخ: سایه‌ی بیرونی همان است؛ فقط سایه‌ی داخلِ مهره آرام تا ۳۰ درجه می‌چرخد */
-.sq.hint-from .pc.own .shade { transform: rotate(30deg); }
+.sq.hint-from .pc.own .shade { transform: scale(.73) rotate(30deg); }
