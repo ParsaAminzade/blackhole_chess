@@ -1,7 +1,7 @@
 // کشِ ساده برای اینکه بازی با ربات بدونِ اینترنت هم باز شود.
 // همیشه اول از شبکه می‌گیرد (تا نسخه‌ی تازه بیاید) و فقط وقتی شبکه نیست از کش می‌خواند.
 
-const CACHE = "eh-v33";
+const CACHE = "eh-v34";
 const FILES = [
   "./", "./style.css", "./app.js", "./bots.js", "./bot-engine.js", "./bot-worker.js",
   "./export-format.js", "./vendor/chess.js", "./fonts/AbarFaNum-VF.woff2",
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (e) => {
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request.mode === "navigate" ? "./" : e.request, copy));
+          caches.open(CACHE).then((c) => c.put(e.request.mode === "navigate" && !url.pathname.includes("/analysis") ? "./" : e.request, copy));
         }
         return res;
       })
