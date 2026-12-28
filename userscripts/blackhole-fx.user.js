@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      4.0.0
+// @version      4.1.0
 // @description  صدا، افکت و مهره‌های بازی شطرنج سیاه‌چاله، سبک برای گوشی. فقط روی سایت خودمان اجرا می‌شود.
 // @match        https://event-horizon-chess.p128parsa.workers.dev/*
 // @match        https://parsaaminzade.github.io/blackhole_chess/*
@@ -286,14 +286,17 @@ BH.addon({
 // ════════════════════════════════════════════════════════════
 //  5. افزونه: سرنخ
 // ════════════════════════════════════════════════════════════
-// افزونه‌ی سرنخ: بهترین حرکت را خودِ بازی حساب می‌کند؛ اینجا فقط شکلِ نشان دادنش روی مهره‌های شماست
+// افزونه‌ی سرنخ: سایت بدونِ این افزونه سرنخ ندارد. حساب کردنِ حرکت در خودِ بازی است؛ اینجا روشنش می‌کنیم و شکلش را می‌سازیم.
+// در بازیِ آنلاین با آدمِ دیگر، سایت سرنخ نمی‌دهد.
 BH.addon({
   id: 'hint',
-  name: 'کم‌رنگ شدن مهره‌ی سرنخ',
+  name: 'سرنخ',
   css: `
     .pc.own .shade { transition: opacity 5s ease; }        /* سرعتِ کم‌رنگ شدن */
     .sq.hint-from .pc.own .shade { opacity: .4; }          /* مقدارِ کم‌رنگ شدن */
   `,
+  early() { document.documentElement.classList.add('fx-hint'); },
+  start() { window.dispatchEvent(new Event('fx-hint')); },   // اگر صفحه زودتر از اسکریپت بالا آمده باشد
 });
 
 // ════════════════════════════════════════════════════════════

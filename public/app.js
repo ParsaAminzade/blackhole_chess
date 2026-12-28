@@ -911,9 +911,12 @@ function askStockfish(moves) {
 }
 
 // بهترین حرکت برای کسی که نوبتش است، با همان موتورِ ربات حساب می‌شود
+// سرنخ فقط با افزونه‌ی سرنخِ اسکریپت روشن می‌شود (html.fx-hint)؛ در بازیِ آنلاین با آدمِ دیگر هیچ‌وقت
 let hint = null, hintKey = null;
+const hintAllowed = () => S?.mode !== "duo" && document.documentElement.classList.contains("fx-hint");
+window.addEventListener("fx-hint", () => wantHint());
 function wantHint() {
-  if (!S || !canMove()) return;
+  if (!S || !canMove() || !hintAllowed()) return;
   const key = S.id + ":" + S.moves.length;
   if (hintKey === key) return;
   hintKey = key;

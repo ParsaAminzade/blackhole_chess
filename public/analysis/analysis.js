@@ -28,7 +28,8 @@ let flipped = false;
 let sel = null;
 let names = { w: "White", b: "Black" };
 let editing = null;     // { pos: {sq: "wp"}, pick: "wp", turn: "w" }
-let hintOn = localStorage.getItem("an.hint") !== "0";   // سرنخ از اول روشن است
+let hintOn = localStorage.getItem("an.hint") !== "0";
+const hintAllowed = () => document.documentElement.classList.contains("fx-hint");   // سرنخ فقط با افزونه‌ی سرنخِ اسکریپت
 let hintFrom = null, hintTo = null;
 
 const rebuild = () => {
@@ -275,7 +276,7 @@ function up(e) {
 // ───── engine hint (Stockfish) ─────
 let sf = null, sfFen = null, sfDead = false;
 function askHint() {
-  if (!hintOn || editing || sfDead || game.isGameOver()) return;
+  if (!hintAllowed() || !hintOn || editing || sfDead || game.isGameOver()) return;
   if (!sf) {
     try { sf = new Worker("../vendor/stockfish/stockfish-19-lite-single.js"); }
     catch { sfDead = true; return; }
@@ -422,7 +423,9 @@ function act(a) {
     askHint();
   }
 }
-const paintHint = () => { $("#hint-toggle").textContent = "Best move hint: " + (hintOn ? "On" : "Off"); };
+const paintHint = () => { $("#hint-toggle").hidden = !hintAllowed(); $("#hint-toggle").textContent = "Best move hint: " + (hintOn ? "On" : "Off"); };
+
+window.addEventListener("fx-hint", () => { paintHint(); if (!hintFrom) askHint(); });
 
 function init() {
   // ?fen=… or #fen=… opens that position

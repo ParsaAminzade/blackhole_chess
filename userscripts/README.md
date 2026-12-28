@@ -9,7 +9,7 @@
 | `src/2-core.js` | خواندن صفحه، رویدادها و ابزار افزونه‌ها |
 | `src/addons/theme.js` | ظاهر بازی |
 | `src/addons/pieces.js` | مهره‌ها |
-| `src/addons/hint.js` | کم‌رنگ شدن مهره‌ی سرنخ |
+| `src/addons/hint.js` | روشن کردن سرنخ و شکل آن |
 | `src/addons/effects.js` | افکت‌های تصویری |
 | `src/addons/sounds.js` | صداها |
 | `src/3-panel.js` | پنل افزونه‌ها |
