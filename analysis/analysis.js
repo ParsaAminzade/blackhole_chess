@@ -102,7 +102,7 @@ function slide(from, to) {
   const p = cells.get(to)?.piece;
   if (!p?.animate) return;
   const dx = (colOf(from) - colOf(to)) * 100, dy = (rowOf(from) - rowOf(to)) * 100;
-  p.animate([{ transform: `translate(${dx}%, ${dy}%)` }, { transform: "none" }], { duration: 120, easing: "ease-out" });
+  p.animate([{ transform: `translate(${dx}%, ${dy}%)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(.2, .9, .3, 1.25)" });
 }
 
 function renderBars() {
@@ -138,16 +138,52 @@ function renderMoves() {
   list.querySelector(".cur")?.scrollIntoView({ block: "nearest" });
 }
 
+// ───── sound and effects: «سیییگ»، کیش، مات ─────
+// اگر اسکریپتِ تمپرمانکی روشن باشد (html.fx-ext)، این‌ها را آن می‌سازد و اینجا تکرار نمی‌شود
+const VOICES = {};
+function voice(k) {
+  const a = (VOICES[k] ||= new Audio("../sounds/" + k + ".ogg"));
+  a.currentTime = 0;
+  a.play().catch(() => {});
+}
+function mark(sq, cls, ms, text) {
+  const host = cells.get(sq)?.el;
+  if (!host) return;
+  const el = document.createElement("span");
+  el.className = "fx " + cls;
+  if (text) el.textContent = text;
+  host.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function effects(m) {
+  if (!m || document.documentElement.classList.contains("fx-ext")) return;
+  const san = m.san || "";
+  const mate = san.endsWith("#"), check = san.endsWith("+"), hit = san.includes("x");
+  if (hit) {
+    const victim = m.flags?.includes("e") ? m.to[0] + m.from[1] : m.to;
+    mark(victim, "fx-ring", 520);
+    mark(victim, "fx-zing", 1000, "سیییگ");
+  }
+  if (check || mate) {
+    const king = Object.entries(position()).find(([, k]) => k === game.turn() + "k")?.[0];
+    if (king) mark(king, mate ? "fx-mate" : "fx-check", mate ? 3700 : 1400);
+  }
+  if (mate) voice("mate");
+  else if (check) voice("check");
+  else if (hit) voice("capture");
+}
+
 // ───── moves ─────
 function tryMove(from, to, animate) {
   const mv = game.moves({ square: from, verbose: true }).find((m) => m.to === to);
   if (!mv) return false;
   const done = game.move({ from, to, promotion: mv.promotion ? "q" : undefined });
   line = line.slice(0, ply);
-  line.push({ from, to, promotion: done.promotion, san: done.san });
+  line.push({ from, to, promotion: done.promotion, san: done.san, flags: done.flags });
   ply++;
   sel = null;
   changed(animate ? { from, to } : null);
+  effects(line[ply - 1]);
   return true;
 }
 function goTo(n) {
@@ -158,6 +194,7 @@ function goTo(n) {
   sel = null;
   rebuild();
   changed(step);
+  if (step) effects(step);
 }
 function changed(slideFrom) {
   hintFrom = null;
