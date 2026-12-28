@@ -29,7 +29,7 @@ let sel = null;
 let names = { w: "White", b: "Black" };
 let editing = null;     // { pos: {sq: "wp"}, pick: "wp", turn: "w" }
 let hintOn = localStorage.getItem("an.hint") !== "0";   // سرنخ از اول روشن است
-let hintFrom = null;
+let hintFrom = null, hintTo = null;
 
 const rebuild = () => {
   game = new Chess(startFen);
@@ -52,7 +52,7 @@ function build() {
     if (c === 0) el.insertAdjacentHTML("beforeend", `<span class="coord rank">${rank}</span>`);
     if (r === 7) el.insertAdjacentHTML("beforeend", `<span class="coord file">${FILES[fi]}</span>`);
     board.appendChild(el);
-    cells.set(sq, { el, base: el.className, key: "", piece: null });
+    cells.set(sq, { el, base: el.className, key: "", piece: null, rankEl: el.querySelector(".rank"), fileEl: el.querySelector(".file"), rank: String(rank), file: FILES[fi] });
   }
   board.classList.toggle("flipped", flipped);
 }
@@ -69,7 +69,13 @@ function render(slideFrom) {
   const last = !editing && ply ? line[ply - 1] : null;
   const targets = new Map();
   if (sel && !editing) for (const m of game.moves({ square: sel, verbose: true })) targets.set(m.to, !!m.captured);
+  // سرنخِ حرف و عدد: اول ردیف و ستونِ مهره کم‌رنگ می‌شود؛ وقتی همان مهره را برداشتید، ردیف و ستونِ مقصد
+  const tip = hintOn && hintFrom && !editing;
+  const markSq = tip ? (sel === hintFrom ? hintTo : hintFrom) : null;
+  const markCls = tip && sel === hintFrom ? " dim2" : " dim";
   for (const [sq, cell] of cells) {
+    if (cell.rankEl) { const k = "coord rank" + (markSq && markSq[1] === cell.rank ? markCls : ""); if (cell.rankEl.className !== k) cell.rankEl.className = k; }
+    if (cell.fileEl) { const k = "coord file" + (markSq && markSq[0] === cell.file ? markCls : ""); if (cell.fileEl.className !== k) cell.fileEl.className = k; }
     let cls = cell.base;
     if (last && (sq === last.from || sq === last.to)) cls += " last";
     if (sq === sel) cls += " sel";
@@ -197,7 +203,7 @@ function goTo(n) {
   if (step) effects(step);
 }
 function changed(slideFrom) {
-  hintFrom = null;
+  hintFrom = hintTo = null;
   render(slideFrom);
   askHint();
 }
@@ -283,6 +289,7 @@ function askHint() {
         const m = msg.split(" ")[1] || "";
         if (/^[a-h][1-8]/.test(m)) {
           hintFrom = m.slice(0, 2);
+          hintTo = m.slice(2, 4);
           render();
           for (const id of ["cwh-a", "cbh-a"]) document.getElementById(id)?.beginElement?.();
         }
