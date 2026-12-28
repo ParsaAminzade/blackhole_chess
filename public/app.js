@@ -978,6 +978,7 @@ function buildBoard(flip) {
       cells.set(sq, cell);
     }
   }
+  board.classList.toggle("flipped", !!flip);
   boardFlip = flip;
 }
 
@@ -1018,6 +1019,7 @@ function renderBoard(animate) {
       if (p) {
         cell.piece = document.createElement("span");
         cell.piece.className = "piece";
+        cell.piece.dataset.piece = key;
         cell.piece.innerHTML = pieceSVG(p.t, p.c);
         cell.el.appendChild(cell.piece);
       }
@@ -1034,7 +1036,8 @@ function renderBoard(animate) {
     }
   }
 
-  if (animate && last) { slide(last, flip); voice(last); }
+  // مودِ اسکریپت: وقتی اسکریپتِ تمپرمانکی روشن است، صدا و افکت‌ها را آن می‌سازد
+  if (animate && last && !document.documentElement.classList.contains("fx-ext")) { slide(last, flip); voice(last); }
   perf.render = performance.now() - t0;
 }
 
