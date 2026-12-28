@@ -1,6 +1,7 @@
 // صفحه‌ی تحلیلِ جدا: صفحه‌ی سبز، نوارِ بازیکن‌ها، پنلِ تحلیل.
 // بُرد را طوری می‌سازد که اسکریپتِ تمپرمانکی بخواندش: #board، .piece[data-piece]، .flipped
 import { Chess } from "../vendor/chess.js";
+import { PIECES } from "./pieces.js";
 
 const $ = (s) => document.querySelector(s);
 const FILES = "abcdefgh";
@@ -16,7 +17,7 @@ const SHAPES = {
   q: `<path d="M24 33l10 31 4-34 9 31 3-35 3 35 9-31 4 34 10-31-6 39H30z"/><circle cx="24" cy="29" r="5"/><circle cx="37" cy="24" r="5"/><circle cx="50" cy="20" r="5"/><circle cx="63" cy="24" r="5"/><circle cx="76" cy="29" r="5"/>${COLLAR(70, 21)}${BASE}`,
   k: `<path d="M50 31c-15 0-27 8-25 22 2 10 8 17 10 21h30c2-4 8-11 10-21 2-14-10-22-25-22z"/><path d="M46 5h8v7h7v8h-7v9h-8v-9h-7v-8h7z"/><path class="ln" d="M33 58c11 4 23 4 34 0"/>${COLLAR(70, 19)}${BASE}`,
 };
-const svg = (c, t) => `<svg class="pc pc-${c}" viewBox="0 0 100 100">${SHAPES[t]}</svg>`;
+const svg = (c, t) => PIECES[c + t];
 
 // ───── state ─────
 let startFen = START;
