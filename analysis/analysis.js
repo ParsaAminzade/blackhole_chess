@@ -5,14 +5,16 @@ import { Chess } from "../vendor/chess.js";
 const $ = (s) => document.querySelector(s);
 const FILES = "abcdefgh";
 const START = new Chess().fen();
-const BASE = '<rect x="26" y="80" width="48" height="8" rx="2"/>';
+// مهره‌های کلاسیک: بدنه‌ی پهن، خطِ دورِ ضخیم، پایه‌ی گرد
+const BASE = '<path d="M24 89h52a4 4 0 0 0 4-4v-1a7 7 0 0 0-7-7H27a7 7 0 0 0-7 7v1a4 4 0 0 0 4 4z"/>';
+const COLLAR = (y, w) => `<path d="M${50 - w} ${y}h${w * 2}a3.5 3.5 0 0 1 0 7H${50 - w}a3.5 3.5 0 0 1 0-7z"/>`;
 const SHAPES = {
-  p: `<path d="M36 80C38 62 44 54 46 46h8c2 8 8 16 10 34z"/><circle cx="50" cy="34" r="13"/>${BASE}`,
-  r: `<path d="M37 40h26l3 40H34z"/><path d="M32 20h9v8h5v-8h8v8h5v-8h9v20H32z"/>${BASE}`,
-  n: `<path d="M34 80C34 62 46 56 46 44L33 50l-5-8 18-22 4-6 4 8c14 6 18 28 14 58z"/><circle class="dot" cx="47" cy="31" r="2.6"/>${BASE}`,
-  b: `<path d="M42 58h16l6 22H36z"/><path d="M50 14c14 16 16 32 6 44H44C34 46 36 30 50 14z"/><path class="dt" d="M44 30l11 11"/>${BASE}`,
-  q: `<path d="M24 34l13 24 3-32 10 30 10-30 3 32 13-24-8 46H32z"/><circle cx="24" cy="30" r="4.5"/><circle cx="40" cy="22" r="4.5"/><circle cx="60" cy="22" r="4.5"/><circle cx="76" cy="30" r="4.5"/>${BASE}`,
-  k: `<path d="M30 80C22 54 36 38 50 38s28 16 20 42z"/><path d="M46 8h8v8h8v8h-8v12h-8V24h-8v-8h8z"/>${BASE}`,
+  p: `<path d="M41 56c0 9-5 15-11 21h40c-6-6-11-12-11-21z"/>${COLLAR(49, 13)}<circle cx="50" cy="33" r="13"/>${BASE}`,
+  r: `<path d="M36 40h28l3 32H33z"/><path d="M27 13h11v8h6v-8h12v8h6v-8h11v20l-6 7H33l-6-7z"/>${COLLAR(70, 19)}<path class="ln" d="M34 33h32"/>${BASE}`,
+  n: `<path d="M35 77c-3-13 2-21 11-29-7 3-13 6-18 4-5-2-5-9-1-13l15-15c2-7 6-11 11-12l2 7c13 5 21 18 21 36 0 8-2 15-4 22z"/>${COLLAR(72, 18)}<circle class="eye" cx="46" cy="29" r="3"/><path class="ln" d="M54 22c6 6 10 14 11 24"/>${BASE}`,
+  b: `<path d="M41 64c0 6-4 10-9 13h36c-5-3-9-7-9-13z"/>${COLLAR(57, 14)}<path d="M50 20c13 10 18 21 14 31-2 5-7 7-14 7s-12-2-14-7c-4-10 1-21 14-31z"/><circle cx="50" cy="14" r="5.5"/><path class="ln" d="M54 30l-9 10"/>${BASE}`,
+  q: `<path d="M24 33l10 31 4-34 9 31 3-35 3 35 9-31 4 34 10-31-6 39H30z"/><circle cx="24" cy="29" r="5"/><circle cx="37" cy="24" r="5"/><circle cx="50" cy="20" r="5"/><circle cx="63" cy="24" r="5"/><circle cx="76" cy="29" r="5"/>${COLLAR(70, 21)}${BASE}`,
+  k: `<path d="M50 31c-15 0-27 8-25 22 2 10 8 17 10 21h30c2-4 8-11 10-21 2-14-10-22-25-22z"/><path d="M46 5h8v7h7v8h-7v9h-8v-9h-7v-8h7z"/><path class="ln" d="M33 58c11 4 23 4 34 0"/>${COLLAR(70, 19)}${BASE}`,
 };
 const svg = (c, t) => `<svg class="pc pc-${c}" viewBox="0 0 100 100">${SHAPES[t]}</svg>`;
 
