@@ -28,7 +28,7 @@ let flipped = false;
 let sel = null;
 let names = { w: "White", b: "Black" };
 let editing = null;     // { pos: {sq: "wp"}, pick: "wp", turn: "w" }
-let hintOn = localStorage.getItem("an.hint") === "1";
+let hintOn = localStorage.getItem("an.hint") !== "0";   // سرنخ از اول روشن است
 let hintFrom = null;
 
 const rebuild = () => {
