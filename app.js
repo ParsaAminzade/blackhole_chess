@@ -53,12 +53,27 @@ let LITE = Q !== "auto" ? Q === "low"
   : navigator.userAgentData?.mobile === true || matchMedia("(pointer: coarse)").matches
     || (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
 // مودِ افرادِ بهانه‌گیر: همه‌چیز معمولی، تیره و روان
-let THEME = store.get("eh.theme") || "space";   // space | plain | green
+let THEME = store.get("eh.theme") || "space";   // space | plain | green | cc
 let PLAIN = THEME !== "space";
 const paintTheme = () => {
   document.documentElement.classList.toggle("plain", PLAIN);
-  document.documentElement.classList.toggle("green", THEME === "green");
+  document.documentElement.classList.toggle("green", THEME === "green" || THEME === "cc");
+  document.documentElement.classList.toggle("cc", THEME === "cc");
 };
+// مودِ کلاسیکِ کامل: نامِ بازیکن‌ها بالا و پایینِ صفحه، حریف بالا
+function placePlayers() {
+  const w = $("#player-w"), b = $("#player-b"), frame = $(".board-frame"), home = $(".players");
+  if (!w || !frame || !home) return;
+  if (THEME === "cc") {
+    const top = S?.you === "b" ? w : b, bottom = top === w ? b : w;
+    if (frame.previousElementSibling !== top) frame.before(top);
+    if (frame.nextElementSibling !== bottom) frame.after(bottom);
+  } else if (w.parentElement !== home) {
+    home.prepend(b);
+    home.prepend(w);
+  }
+}
+let hintTurn = null;
 paintTheme();
 const setLite = (on) => {
   LITE = on;
@@ -454,6 +469,7 @@ function initMenu() {
       store.set("eh.theme", THEME);
       paintTheme();
       paintT();
+      placePlayers();
     });
   }
   $("#set-open").addEventListener("click", () => { $("#settings").hidden = !$("#settings").hidden; });
@@ -1037,6 +1053,13 @@ function renderBoard(animate) {
   }
 
   // مودِ اسکریپت: وقتی اسکریپتِ تمپرمانکی روشن است، صدا و افکت‌ها را آن می‌سازد
+  placePlayers();
+  // سرنخ در مودِ کلاسیکِ کامل: سایه‌ی داخلِ مهره آرام تا ۳۰ درجه می‌چرخد
+  const tipKey = tip ? hintKey + tip.from : null;
+  if (tipKey !== hintTurn) {
+    hintTurn = tipKey;
+    if (tip) for (const id of ["cwh-a", "cbh-a"]) document.getElementById(id)?.beginElement?.();
+  }
   if (animate && last && !document.documentElement.classList.contains("fx-ext")) { slide(last, flip); voice(last); }
   perf.render = performance.now() - t0;
 }
