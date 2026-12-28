@@ -143,3 +143,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .panel { width: var(--b); height: auto; max-height: none; }
   .pbody { overflow: visible; }
 }
+
+/* ── مهره‌های خودتان ── */
+.pc.own { filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
+.pc.own .shade { transform-box: view-box; transform-origin: 50% 50%; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
+/* سرنخ: سایه‌ی بیرونی همان است؛ فقط سایه‌ی داخلِ مهره آرام تا ۳۰ درجه می‌چرخد */
+.sq.hint-from .pc.own .shade { transform: rotate(30deg); }
