@@ -148,8 +148,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ── مهره‌های خودتان ── */
 .pc.own { filter: none; }   /* بدون سایه‌ی بیرونی */
 /* سایه‌ی داخل دقیقاً همان است که کشیده‌اید */
-.pc.own .shade { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
+.pc.own .shade { transform-box: fill-box; transform-origin: 77% 77%; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
 /* سرنخ: سایه‌ی بیرونی همان است؛ فقط سایه‌ی داخلِ مهره آرام تا ۳۰ درجه می‌چرخد */
+/* سرنخ: محورِ چرخش ۲۷٪ از وسط به سمتِ لبه رفته؛ سایه ۳۰ درجه می‌چرخد و نزدیکِ لبه می‌ماند */
 .sq.hint-from .pc.own .shade { transform: rotate(30deg); }
 
 [hidden] { display: none !important; }
