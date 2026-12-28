@@ -11,6 +11,9 @@ BH.addon({
     sound: { name: 'صدای قلعه' },
   },
 
+  // گزینه‌هایی که در پنل انتخاب می‌شوند (اختیاری)؛ با option('size') خوانده می‌شود
+  // options: { size: { name: 'اندازه', default: 'big', values: { big: 'بزرگ', small: 'کوچک' } } },
+
   // ظاهر (اختیاری)
   css: `
     .castle-text { display: grid; place-items: center; font: 900 26px/1 Abar, Tahoma, sans-serif; color: #fff; -webkit-text-stroke: 1px #2f5d14;

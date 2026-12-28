@@ -66,12 +66,17 @@ const mark = (square, cls, ms, text) => {   // یک عنصرِ موقت روی �
   setTimeout(() => d.remove(), ms);
 };
 const fileKey = (id, name) => 'file:' + id + ':' + name;
+const optionKey = (id, name) => 'opt:' + id + ':' + name;
+const optionOf = (addon, name) => {
+  const o = addon.options[name], v = GM_getValue(optionKey(addon.id, name), o.default);
+  return v in o.values ? v : o.default;
+};
 const toolsFor = (addon) => {
   const audio = {};
   const file = (name) => GM_getValue(fileKey(addon.id, name), '') || addon.files?.[name]?.default?.() || '';
   const load = (name) => { const url = audio[name] ? '' : file(name); if (url) audio[name] = new Audio(url); return audio[name]; };
   return {
-    on, mark, pieceAt, eachPiece, getSquareRect, file,
+    on, mark, pieceAt, eachPiece, getSquareRect, file, option: (name) => optionOf(addon, name),
     getPosition: () => ({ ...position }),
     getMyColor: () => (board ? myColor() : null),
     play: (name) => { const a = load(name); if (a) { a.currentTime = 0; a.play().catch(() => {}); } },

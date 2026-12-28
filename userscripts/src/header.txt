@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      4.1.1
+// @version      4.2.0
 // @description  صدا، افکت و مهره‌های بازی شطرنج سیاه‌چاله، سبک برای گوشی. فقط روی سایت خودمان اجرا می‌شود.
 // @match        https://event-horizon-chess.p128parsa.workers.dev/*
 // @match        https://parsaaminzade.github.io/blackhole_chess/*

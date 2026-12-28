@@ -16,6 +16,7 @@ function openPanel() {
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
     .row > span, .row > label { flex: 1; } .row > label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
     input[type=checkbox] { width: 22px; height: 22px; accent-color: #81b64c; }
+    select { min-height: 40px; max-width: 65%; padding: 0 10px; border: 1px solid #5a5754; border-radius: 6px; background: #4a4744; color: #fff; font: inherit; }
     input[type=file] { display: none; }
     button, .up { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px;
       background: #4a4744; color: #fff; font: inherit; font-weight: 700; cursor: pointer; flex: none !important; }
@@ -41,6 +42,13 @@ function openPanel() {
         row.append(del);
       }
       card.append(row);
+      for (const [name, o] of Object.entries(a.options ?? {})) {
+        const line = make('label', '', 'row pick'), list = make('select');
+        for (const [v, text] of Object.entries(o.values)) { const op = make('option', text); op.value = v; list.append(op); }
+        list.value = optionOf(a, name);
+        list.onchange = () => { GM_setValue(optionKey(a.id, name), list.value); dirty = true; };
+        line.append(make('span', o.name || name), list); card.append(line);
+      }
       for (const [name, f] of Object.entries(a.files ?? {})) {
         const line = make('div', '', 'row'), own = !!GM_getValue(fileKey(a.id, name), '');
         line.append(make('span', (f.name || name) + (own ? ' (فایل شما)' : '')));

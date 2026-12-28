@@ -3,10 +3,18 @@
 BH.addon({
   id: 'hint',
   name: 'سرنخ',
+  options: {
+    model: { name: 'مدل', default: 'auto', values: {   // همه بدونِ اینترنت هم کار می‌کنند
+      auto: 'خودکار', strong: 'قوی (Stockfish)', fast: 'سریع (Stockfish)', simple: 'ساده و سبک',
+    } },
+  },
   css: `
     .pc.own .shade { transition: opacity 5s ease; }        /* سرعتِ کم‌رنگ شدن */
     .sq.hint-from .pc.own .shade { opacity: .4; }          /* مقدارِ کم‌رنگ شدن */
   `,
-  early() { document.documentElement.classList.add('fx-hint'); },
+  early({ option }) {
+    document.documentElement.dataset.hintModel = option('model');
+    document.documentElement.classList.add('fx-hint');
+  },
   start() { window.dispatchEvent(new Event('fx-hint')); },   // اگر صفحه زودتر از اسکریپت بالا آمده باشد
 });

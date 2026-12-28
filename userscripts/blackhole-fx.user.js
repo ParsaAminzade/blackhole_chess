@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      4.1.1
+// @version      4.2.0
 // @description  صدا، افکت و مهره‌های بازی شطرنج سیاه‌چاله، سبک برای گوشی. فقط روی سایت خودمان اجرا می‌شود.
 // @match        https://event-horizon-chess.p128parsa.workers.dev/*
 // @match        https://parsaaminzade.github.io/blackhole_chess/*
@@ -219,12 +219,17 @@ const mark = (square, cls, ms, text) => {   // یک عنصرِ موقت روی �
   setTimeout(() => d.remove(), ms);
 };
 const fileKey = (id, name) => 'file:' + id + ':' + name;
+const optionKey = (id, name) => 'opt:' + id + ':' + name;
+const optionOf = (addon, name) => {
+  const o = addon.options[name], v = GM_getValue(optionKey(addon.id, name), o.default);
+  return v in o.values ? v : o.default;
+};
 const toolsFor = (addon) => {
   const audio = {};
   const file = (name) => GM_getValue(fileKey(addon.id, name), '') || addon.files?.[name]?.default?.() || '';
   const load = (name) => { const url = audio[name] ? '' : file(name); if (url) audio[name] = new Audio(url); return audio[name]; };
   return {
-    on, mark, pieceAt, eachPiece, getSquareRect, file,
+    on, mark, pieceAt, eachPiece, getSquareRect, file, option: (name) => optionOf(addon, name),
     getPosition: () => ({ ...position }),
     getMyColor: () => (board ? myColor() : null),
     play: (name) => { const a = load(name); if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
@@ -299,11 +304,19 @@ BH.addon({
 BH.addon({
   id: 'hint',
   name: 'سرنخ',
+  options: {
+    model: { name: 'مدل', default: 'auto', values: {   // همه بدونِ اینترنت هم کار می‌کنند
+      auto: 'خودکار', strong: 'قوی (Stockfish)', fast: 'سریع (Stockfish)', simple: 'ساده و سبک',
+    } },
+  },
   css: `
     .pc.own .shade { transition: opacity 5s ease; }        /* سرعتِ کم‌رنگ شدن */
     .sq.hint-from .pc.own .shade { opacity: .4; }          /* مقدارِ کم‌رنگ شدن */
   `,
-  early() { document.documentElement.classList.add('fx-hint'); },
+  early({ option }) {
+    document.documentElement.dataset.hintModel = option('model');
+    document.documentElement.classList.add('fx-hint');
+  },
   start() { window.dispatchEvent(new Event('fx-hint')); },   // اگر صفحه زودتر از اسکریپت بالا آمده باشد
 });
 
@@ -392,6 +405,7 @@ function openPanel() {
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
     .row > span, .row > label { flex: 1; } .row > label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
     input[type=checkbox] { width: 22px; height: 22px; accent-color: #81b64c; }
+    select { min-height: 40px; max-width: 65%; padding: 0 10px; border: 1px solid #5a5754; border-radius: 6px; background: #4a4744; color: #fff; font: inherit; }
     input[type=file] { display: none; }
     button, .up { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px;
       background: #4a4744; color: #fff; font: inherit; font-weight: 700; cursor: pointer; flex: none !important; }
@@ -417,6 +431,13 @@ function openPanel() {
         row.append(del);
       }
       card.append(row);
+      for (const [name, o] of Object.entries(a.options ?? {})) {
+        const line = make('label', '', 'row pick'), list = make('select');
+        for (const [v, text] of Object.entries(o.values)) { const op = make('option', text); op.value = v; list.append(op); }
+        list.value = optionOf(a, name);
+        list.onchange = () => { GM_setValue(optionKey(a.id, name), list.value); dirty = true; };
+        line.append(make('span', o.name || name), list); card.append(line);
+      }
       for (const [name, f] of Object.entries(a.files ?? {})) {
         const line = make('div', '', 'row'), own = !!GM_getValue(fileKey(a.id, name), '');
         line.append(make('span', (f.name || name) + (own ? ' (فایل شما)' : '')));
