@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      2.0.0
+// @version      2.1.0
 // @description  صدا و افکت‌های بازی شطرنج سیاه‌چاله را روی گوشی خودتان اجرا می‌کند. سایت را از منوی تمپرمانکی اضافه کنید.
 // @match        *://*/*
 // @run-at       document-start
+// @noframes
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
@@ -29,24 +30,85 @@ const THEME = 'cc';
   if (window.chessEvents) return;
 
   // ───── سایت‌هایی که اسکریپت روی آن‌ها اجرا می‌شود ─────
-  // از منوی تمپرمانکی «افزودن سایت با لینک» هم می‌شود سایت اضافه کرد.
-  const hostOf = (link) => { try { return new URL(link.includes('://') ? link : 'https://' + link).hostname; } catch { return null; } };
+  // منوی تمپرمانکی → «تنظیم لینک سایت» پنلی باز می‌کند که لینک را در آن وارد می‌کنید.
+  const hostOf = (link) => {
+    link = link.trim();
+    try { return new URL(/^https?:\/\//i.test(link) ? link : 'https://' + link).hostname || null; } catch { return null; }
+  };
   const DEFAULT_HOSTS = [...MY_SITES.map(hostOf).filter(Boolean), 'localhost', '127.0.0.1'];
-  const hosts = () => [...new Set([...DEFAULT_HOSTS, ...GM_getValue('hosts', [])])];
-  const addHost = (h) => { GM_setValue('hosts', [...new Set([...GM_getValue('hosts', []), h])]); location.reload(); };
-  GM_registerMenuCommand('افزودن سایت با لینک', () => {
-    const link = prompt('لینکِ سایتی که بازی روی آن است:', location.href);
-    if (!link) return;
-    const h = hostOf(link);
-    if (h) addHost(h); else alert('این لینک درست نیست.');
-  });
-  GM_registerMenuCommand('روشن کردن روی همین سایت', () => addHost(location.hostname));
-  GM_registerMenuCommand('پاک کردن سایت‌های اضافه‌شده', () => { GM_setValue('hosts', []); location.reload(); });
-  if (!hosts().includes(location.hostname)) return;
+  // { 'site.com': { board: '#board', piece: '.piece' } }؛ انتخابگرِ خالی یعنی ساختارِ بازیِ خودمان
+  const sites = () => ({ ...Object.fromEntries(GM_getValue('hosts', []).map((h) => [h, {}])), ...GM_getValue('sites', {}) });
+  const saveSites = (all) => { GM_setValue('sites', all); GM_setValue('hosts', []); };
+
+  function openPanel() {
+    document.getElementById('bhfx-panel')?.remove();
+    const host = document.createElement('div');
+    host.id = 'bhfx-panel';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>
+      :host { all: initial; }
+      .back { position: fixed; inset: 0; z-index: 2147483600; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 12px; }
+      form { direction: rtl; box-sizing: border-box; width: min(420px, 100%); max-height: 92vh; overflow: auto; background: #262421; color: #fff;
+        border-radius: 8px; padding: 16px; font: 15px/1.6 Vazirmatn, Tahoma, sans-serif; }
+      h2 { margin: 0 0 10px; font-size: 18px; }
+      label { display: block; margin: 10px 0 4px; }
+      input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 10px; direction: ltr; text-align: left; font: 16px monospace;
+        background: #312e2b; color: #fff; border: 1px solid #5a5754; border-radius: 6px; }
+      button { height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #3c3a37; color: #fff; font: inherit; font-weight: 700; }
+      .ok { background: #81b64c; color: #17210c; }
+      .row { display: flex; gap: 8px; margin-top: 14px; }
+      .err { color: #fa9a90; min-height: 1.6em; margin: 6px 0 0; }
+      details { margin-top: 10px; } summary { min-height: 32px; }
+      li { display: flex; justify-content: space-between; align-items: center; gap: 8px; direction: ltr; margin: 6px 0; }
+      li span { overflow-wrap: anywhere; } ul { list-style: none; margin: 10px 0 0; padding: 0; }
+    </style>
+    <div class="back"><form novalidate>
+      <h2>لینک سایت</h2>
+      <label for="link">لینک یا دامنه‌ی سایت</label>
+      <input id="link" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <details><summary>صفحه‌ی شطرنج ساختار دیگری دارد</summary>
+        <label for="board">انتخابگر CSS صفحه</label><input id="board" placeholder="#board" autocapitalize="off">
+        <label for="piece">انتخابگر CSS مهره</label><input id="piece" placeholder=".piece" autocapitalize="off">
+      </details>
+      <p class="err" role="alert"></p>
+      <div class="row"><button class="ok">ذخیره</button><button type="button" class="close">بستن</button></div>
+      <ul></ul>
+    </form></div>`;
+    const $ = (q) => root.querySelector(q);
+    $('#link').value = /^https?:$/.test(location.protocol) ? location.origin : '';
+    const fill = (h) => { const p = sites()[h]; if (!p) return; $('#board').value = p.board || ''; $('#piece').value = p.piece || ''; $('details').open = !!(p.board || p.piece); };
+    fill(location.hostname);
+    const list = () => {
+      $('ul').textContent = '';
+      for (const h of Object.keys(sites())) {
+        const li = document.createElement('li'), name = document.createElement('span'), del = document.createElement('button');
+        name.textContent = h; del.type = 'button'; del.textContent = 'حذف';
+        del.onclick = () => { const all = sites(); delete all[h]; saveSites(all); if (h === location.hostname) location.reload(); else list(); };
+        li.append(name, del); $('ul').append(li);
+      }
+    };
+    list();
+    $('.close').onclick = () => host.remove();
+    $('form').onsubmit = (e) => {
+      e.preventDefault();
+      const h = hostOf($('#link').value), b = $('#board').value.trim(), p = $('#piece').value.trim();
+      if (!h) { $('.err').textContent = 'این لینک درست نیست.'; return; }
+      try { for (const q of [b, p]) if (q) document.querySelector(q); }
+      catch { $('.err').textContent = 'انتخابگر CSS درست نیست.'; return; }
+      saveSites({ ...sites(), [h]: { board: b, piece: p } });
+      if (h === location.hostname) location.reload(); else { $('.err').textContent = ''; list(); }
+    };
+    document.documentElement.appendChild(host);
+    $('#link').focus();
+  }
+  GM_registerMenuCommand('تنظیم لینک سایت', openPanel);
+  const site = sites()[location.hostname];
+  if (!site && !DEFAULT_HOSTS.includes(location.hostname)) return;
+  const custom = !!(site && (site.board || site.piece));   // ساختارش با بازیِ ما فرق دارد
 
   // ظاهرِ بازی، پیش از آنکه بازی بالا بیاید
   const theme = GM_getValue('theme', THEME);
-  if (theme) try { localStorage.setItem('eh.theme', theme); } catch {}
+  if (theme && !custom) try { localStorage.setItem('eh.theme', theme); } catch {}
   for (const [name, t] of [['ظاهر: کلاسیک کامل', 'cc'], ['ظاهر: سبز کلاسیک', 'green'], ['ظاهر: بهانه‌گیر', 'plain'], ['ظاهر: فضایی', 'space'], ['ظاهر: انتخابِ خودِ بازی', '']]) {
     GM_registerMenuCommand(name, () => { GM_setValue('theme', t); if (t) localStorage.setItem('eh.theme', t); location.reload(); });
   }
@@ -55,18 +117,31 @@ const THEME = 'cc';
   document.documentElement.classList.add('fx-ext');
 
   // ───── PROFILES: تنها بخشی که به سایت بستگی دارد ─────
-  // board: بردِ ۸×۸ · piece: مهره · kind: 'wp'، 'bk'… · isFlipped: سیاه پایین است؟
-  // سایت‌های ما (بازی و صفحه‌ی تحلیل) همین ساختار را دارند؛ برای سایتِ دیگری با ساختارِ دیگر، اینجا یک پروفایل بنویسید.
   const OUR_BOARD = {
     board: '#board',
     piece: '.piece',
     kind: (el) => el.dataset.piece || null,
     isFlipped: (board) => board.classList.contains('flipped'),
   };
-  const PROFILES = {
-    // 'example.com': { board: '#board', piece: '.piece', kind: (el) => el.dataset.piece ?? null, isFlipped: (b) => b.classList.contains('flipped') },
+  // نوعِ مهره از روی هر نشانه‌ای که صفحه می‌دهد: data، کلاس، alt یا نامِ فایلِ عکس
+  const NAMES = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k' };
+  const swapped = new WeakMap();   // عکسی که خودمان گذاشته‌ایم → نوعِ مهره
+  const guessKind = (el) => {
+    const mine = swapped.get(el);
+    if (mine && mine.src === el.src) return mine.kind;
+    const src = el.tagName === 'IMG' && !el.src.startsWith('data:') ? el.src.split('/').pop() : '';
+    const text = [el.dataset.piece, el.dataset.color, el.dataset.type, el.getAttribute('class'), el.getAttribute('alt'), src].filter(Boolean).join(' ').toLowerCase();
+    const color = text.match(/white|black/)?.[0], name = text.match(/pawn|knight|bishop|rook|queen|king/)?.[0];
+    if (color && name) return color[0] === 'w' ? 'w' + NAMES[name] : 'b' + NAMES[name];
+    const short = text.match(/(?:^|[^a-z])([wb][pnbrqk])(?![a-z])/);
+    return short ? short[1] : null;
   };
-  const profile = PROFILES[location.hostname] || OUR_BOARD;
+  const profile = custom ? {
+    board: site.board || OUR_BOARD.board,
+    piece: site.piece || OUR_BOARD.piece,
+    kind: guessKind,
+    isFlipped: (b) => /flipped|orientation-black/.test(b.className) || b.dataset.orientation === 'black',
+  } : OUR_BOARD;
 
   // ───── READER: page → position ─────
   const FILES = 'abcdefgh';
@@ -290,7 +365,7 @@ const THEME = 'cc';
     const up = () => { pointerDown = false; schedule(); };
 
     const observer = new MutationObserver(schedule);
-    observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'data-piece'] });
     el.addEventListener('pointerdown', down, true);
     addEventListener('pointerup', up, true);
     addEventListener('pointercancel', up, true);
@@ -384,9 +459,9 @@ const THEME = 'cc';
       const r = el.getBoundingClientRect();
       if (pointToSquare(rect, r.left + r.width / 2, r.top + r.height / 2, profile.isFlipped(board)) !== square) continue;
       el.animate?.([
-        { transform: 'translateY(-16%) scale(1.14)', filter: 'drop-shadow(0 10px 6px rgba(0,0,0,.5))' },
-        { transform: 'none', filter: 'none' },
-      ], { duration: 280, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
+        { transform: 'translateY(-16%) scale(1.14)' },
+        { transform: 'translateY(0) scale(1)' },
+      ], { composite: 'add', duration: 280, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
       return;
     }
   };
@@ -436,18 +511,33 @@ const THEME = 'cc';
   const pieceCss = document.createElement('style');
   pieceCss.textContent = `
   .pc.own { filter: none !important; }
+  .bhfx-custom .pc.own { display: block; width: 100%; height: 100%; }
   .pc.own .shade { transform-box: fill-box; transform-origin: 77% 77%; transition: opacity 5s ease; }
   /* سرنخِ خودِ صفحه: سایه‌ی داخلِ مهره آرام کم‌رنگ می‌شود (حرف و عدد را خودِ صفحه کم‌رنگ می‌کند) */
   .sq.hint-from .pc.own .shade { opacity: .4; }
   .sq.hint-from .pc.own { filter: none !important; }`;
   (document.head || document.documentElement).appendChild(pieceCss);
+  if (custom) document.documentElement.classList.add('bhfx-custom');
+  const asImage = (k) => 'data:image/svg+xml,' + encodeURIComponent(PIECES[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" '));
   const swapPieces = () => {
     if (!board) return;
     for (const el of board.querySelectorAll(profile.piece)) {
       const k = profile.kind(el);
-      if (!k || !PIECES[k] || el.dataset.bhOwn === k) continue;
-      el.dataset.bhOwn = k;
-      el.innerHTML = PIECES[k];
+      if (!k || !PIECES[k]) continue;
+      if (el.tagName === 'IMG') {                       // مهره عکس است
+        if (swapped.get(el)?.src === el.src) continue;
+        el.removeAttribute('srcset');
+        el.src = asImage(k);
+        swapped.set(el, { kind: k, src: el.src });
+      } else if (custom && !el.firstElementChild) {     // مهره عکسِ پس‌زمینه است
+        if (el.dataset.bhOwn === k && el.style.backgroundImage.includes('data:image/svg')) continue;
+        el.dataset.bhOwn = k;
+        el.style.setProperty('background', 'url("' + asImage(k) + '") center / contain no-repeat', 'important');
+      } else {                                          // مهره SVG داخلِ یک عنصر است
+        if (el.dataset.bhOwn === k && el.querySelector('.own')) continue;
+        el.dataset.bhOwn = k;
+        el.innerHTML = PIECES[k];
+      }
     }
   };
   let pieceWatch = null;
@@ -456,7 +546,7 @@ const THEME = 'cc';
     if (!element) return;
     swapPieces();
     pieceWatch = new MutationObserver(swapPieces);
-    pieceWatch.observe(element, { childList: true, subtree: true });
+    pieceWatch.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'src', 'alt', 'data-piece'] });
   });
 
   const start = () => { tick(); setInterval(tick, 1000); };
