@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .coord.file { bottom: 3%; right: 5%; }
 .piece { position: absolute; inset: 0; z-index: 2; pointer-events: none; will-change: transform; }
 .piece.drag { z-index: 20; }
-.piece svg { position: absolute; inset: 1%; width: 98%; height: 98%; overflow: visible; }
+.piece svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .pc { stroke-linejoin: round; stroke-linecap: round; }
 .pc-w { fill: url(#cw); stroke: #393734; stroke-width: 2.6; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
 .pc-b { fill: url(#cb); stroke: #1e1d1b; stroke-width: 2.4; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .5)); }
@@ -146,7 +146,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ── مهره‌های خودتان ── */
 .pc.own { filter: none; }   /* بدون سایه‌ی بیرونی */
-/* سایه‌ی داخل ۲۷٪ از لبه‌اش به داخل جمع می‌شود */
-.pc.own .shade { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(.73); transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
+/* سایه‌ی داخل دقیقاً همان است که کشیده‌اید */
+.pc.own .shade { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
 /* سرنخ: سایه‌ی بیرونی همان است؛ فقط سایه‌ی داخلِ مهره آرام تا ۳۰ درجه می‌چرخد */
-.sq.hint-from .pc.own .shade { transform: scale(.73) rotate(30deg); }
+.sq.hint-from .pc.own .shade { transform: rotate(30deg); }
+
+[hidden] { display: none !important; }
