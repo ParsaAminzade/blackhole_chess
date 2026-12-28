@@ -151,7 +151,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pc.own .shade { transform-box: fill-box; transform-origin: 77% 77%; transition: opacity 5s ease; }
 /* سرنخ: سایه‌ی بیرونی همان است؛ فقط سایه‌ی داخلِ مهره آرام تا ۳۰ درجه می‌چرخد */
 /* سرنخ: محورِ چرخش ۲۷٪ از وسط به سمتِ لبه رفته؛ سایه ۳۰ درجه می‌چرخد و نزدیکِ لبه می‌ماند */
-.sq.hint-from .pc.own .shade { opacity: .55; }   /* سرنخ: سایه‌ی داخل آرام کم‌رنگ می‌شود، بدونِ حرکت */
+.sq.hint-from .pc.own .shade { opacity: .4; }   /* سرنخ: سایه‌ی داخل آرام کم‌رنگ می‌شود، بدونِ حرکت */
 
 [hidden] { display: none !important; }
 
@@ -177,3 +177,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fx-check { z-index: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 60, 60, .75), rgba(255, 60, 60, 0) 70%); animation: fx-pulse .45s ease-in-out 3 alternate both; }
 .fx-mate { z-index: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 40, 40, .95), rgba(120, 0, 0, 0) 70%); animation: fx-pulse .6s ease-in-out 6 alternate both; }
 @keyframes fx-pulse { from { transform: scale(.8); opacity: .3; } to { transform: scale(1.35); opacity: 1; } }
+
+/* سرنخِ حرف و عدد: کمی کم‌رنگ‌تر از بقیه */
+.coord { transition: opacity 1s ease; }
+.coord.dim { opacity: .56; }
+.coord.dim2 { opacity: .4; }
