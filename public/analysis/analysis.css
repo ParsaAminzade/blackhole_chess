@@ -1,3 +1,4 @@
+@font-face { font-family: Abar; src: url("../fonts/AbarFaNum-VF.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
@@ -152,3 +153,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sq.hint-from .pc.own .shade { transform: rotate(30deg); }
 
 [hidden] { display: none !important; }
+
+/* ── effects ── */
+.sq:has(.fx) { z-index: 6; }
+.fx { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.fx-zing {
+  display: grid; place-items: center; white-space: nowrap; inset: -20% -60%;
+  font: 900 clamp(20px, calc(var(--b) / 16), 40px)/1 Abar, Vazirmatn, Tahoma, sans-serif; color: #fff3d9;
+  -webkit-text-stroke: 1.5px #7a2c08;
+  text-shadow: 0 0 14px rgba(255, 150, 70, .95), 0 3px 0 #c85a18, 0 6px 10px rgba(0, 0, 0, .7);
+  animation: fx-zing .95s cubic-bezier(.2, .9, .2, 1) both;
+}
+@keyframes fx-zing {
+  0%   { transform: scale(.2) rotate(-14deg) skewX(-18deg); opacity: 0; letter-spacing: -.2em; }
+  18%  { transform: translateY(-12%) scale(1.25) rotate(-8deg) skewX(-10deg); opacity: 1; letter-spacing: .02em; }
+  42%  { transform: translate(3%, -14%) scale(1.14) rotate(-6deg) skewX(-10deg); }
+  70%  { transform: translateY(-28%) scale(1.08) rotate(-8deg) skewX(-10deg); opacity: 1; letter-spacing: .1em; }
+  100% { transform: translateY(-70%) scale(.9) rotate(-8deg) skewX(-10deg); opacity: 0; letter-spacing: .22em; }
+}
+.fx-ring { border-radius: 50%; border: 3px solid rgba(255, 160, 80, .9); box-shadow: 0 0 18px rgba(255, 140, 60, .8), inset 0 0 12px rgba(255, 140, 60, .6); animation: fx-ring .5s ease-out both; }
+@keyframes fx-ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.fx-check { z-index: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 60, 60, .75), rgba(255, 60, 60, 0) 70%); animation: fx-pulse .45s ease-in-out 3 alternate both; }
+.fx-mate { z-index: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 40, 40, .95), rgba(120, 0, 0, 0) 70%); animation: fx-pulse .6s ease-in-out 6 alternate both; }
+@keyframes fx-pulse { from { transform: scale(.8); opacity: .3; } to { transform: scale(1.35); opacity: 1; } }
