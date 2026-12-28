@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      1.0.0
+// @version      1.1.0
 // @description  صدا و افکت‌های بازی شطرنج سیاه‌چاله را روی گوشی خودتان اجرا می‌کند. سایت را از منوی تمپرمانکی اضافه کنید.
 // @match        *://*/*
 // @run-at       document-start
@@ -14,24 +14,42 @@
 // @resource     capture https://raw.githubusercontent.com/ParsaAminzade/blackhole_chess/main/public/sounds/capture.ogg
 // ==/UserScript==
 
+// ═════════════ تنظیمات: فقط همین دو خط را عوض کنید ═════════════
+// لینکِ سایت‌هایتان را اینجا بنویسید (هر چند تا که بخواهید):
+const MY_SITES = [
+  'https://event-horizon-chess.p128parsa.workers.dev',
+  'https://parsaaminzade.github.io/blackhole_chess/',
+];
+// ظاهرِ بازی: 'cc' = کلاسیک کامل، 'green' = سبز کلاسیک، 'plain' = بهانه‌گیر، 'space' = فضایی، '' = همان که در بازی انتخاب کرده‌اید
+const THEME = 'cc';
+// ═══════════════════════════════════════════════════════════════
+
 (() => {
   'use strict';
   if (window.chessEvents) return;
 
   // ───── سایت‌هایی که اسکریپت روی آن‌ها اجرا می‌شود ─────
-  // از منوی تمپرمانکی «افزودن سایت با لینک» را بزنید و لینکِ سایت را بدهید.
-  const DEFAULT_HOSTS = ['event-horizon-chess.p128parsa.workers.dev', 'parsaaminzade.github.io', 'localhost', '127.0.0.1'];
+  // از منوی تمپرمانکی «افزودن سایت با لینک» هم می‌شود سایت اضافه کرد.
+  const hostOf = (link) => { try { return new URL(link.includes('://') ? link : 'https://' + link).hostname; } catch { return null; } };
+  const DEFAULT_HOSTS = [...MY_SITES.map(hostOf).filter(Boolean), 'localhost', '127.0.0.1'];
   const hosts = () => [...new Set([...DEFAULT_HOSTS, ...GM_getValue('hosts', [])])];
   const addHost = (h) => { GM_setValue('hosts', [...new Set([...GM_getValue('hosts', []), h])]); location.reload(); };
   GM_registerMenuCommand('افزودن سایت با لینک', () => {
     const link = prompt('لینکِ سایتی که بازی روی آن است:', location.href);
     if (!link) return;
-    try { addHost(new URL(link.includes('://') ? link : 'https://' + link).hostname); }
-    catch { alert('این لینک درست نیست.'); }
+    const h = hostOf(link);
+    if (h) addHost(h); else alert('این لینک درست نیست.');
   });
   GM_registerMenuCommand('روشن کردن روی همین سایت', () => addHost(location.hostname));
   GM_registerMenuCommand('پاک کردن سایت‌های اضافه‌شده', () => { GM_setValue('hosts', []); location.reload(); });
   if (!hosts().includes(location.hostname)) return;
+
+  // ظاهرِ بازی، پیش از آنکه بازی بالا بیاید
+  const theme = GM_getValue('theme', THEME);
+  if (theme) try { localStorage.setItem('eh.theme', theme); } catch {}
+  for (const [name, t] of [['ظاهر: کلاسیک کامل', 'cc'], ['ظاهر: سبز کلاسیک', 'green'], ['ظاهر: بهانه‌گیر', 'plain'], ['ظاهر: فضایی', 'space'], ['ظاهر: انتخابِ خودِ بازی', '']]) {
+    GM_registerMenuCommand(name, () => { GM_setValue('theme', t); if (t) localStorage.setItem('eh.theme', t); location.reload(); });
+  }
 
   // به بازی می‌گوید صدا و افکت‌ها را خودش نسازد
   document.documentElement.classList.add('fx-ext');

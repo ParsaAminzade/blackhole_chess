@@ -1106,3 +1106,27 @@ html.green .pc-w { fill: #f9f9f9; stroke: #3d3b38; stroke-width: 2.2; }
 html.green .pc-b { fill: url(#pb); stroke: #2a2826; stroke-width: 1.8; }
 html.green .pc-w .dot { fill: #3d3b38; }
 html.green .pc-b .dot { fill: #b8b6b2; }
+
+/* ── کلاسیکِ کامل: صفحه‌ی سبز، مهره‌های تخت با خطِ تیره، نامِ بازیکن‌ها بالا و پایین ── */
+html.cc body { background: #312e2b; }
+html.cc .board-frame { background: none; border: 0; box-shadow: none; padding: 0; }
+html.cc .board { border-radius: 3px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+html.cc .board-wrap { display: flex; flex-direction: column; gap: 6px; }
+html.cc .board-wrap .player { background: none; border: 0; box-shadow: none; min-height: 40px; padding: 2px 0; color: #fff; }
+html.cc .board-wrap .player.turn { background: none; box-shadow: none; }
+html.cc .board-wrap .player.turn .clock { background: #fff; color: #262421; }
+html.cc .board-wrap .player .clock { background: #262421; color: #bfbdbb; border-radius: 3px; padding: 2px 8px; }
+html.cc .player .orb { width: 34px; height: 34px; border-radius: 3px; box-shadow: none; }
+html.cc .player .orb-w { background: #d9d8d6 linear-gradient(#e8e7e5, #a8a6a3); }
+html.cc .player .orb-b { background: #4b4845 linear-gradient(#5e5b57, #2f2d2b); }
+html.cc .glass, html.cc .card { background: #262421; border-color: #3c3a37; border-radius: 6px; }
+html.cc .btn.ghost { background: #3c3a37; border-color: #4a4744; }
+html.cc .btn.primary { background: #81b64c; border-color: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; }
+html.cc .sq .coord { font-weight: 800; font-size: 12px; }
+html.cc .pc-w { fill: url(#cw); stroke: #393734; stroke-width: 2.6; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
+html.cc .pc-b { fill: url(#cb); stroke: #1e1d1b; stroke-width: 2.4; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .5)); }
+html.cc .pc-w .dot { fill: #393734; }
+html.cc .pc-b .dot { fill: #d6d4d0; }
+/* سرنخ: سایه‌ی بیرونی عوض نمی‌شود؛ فقط سایه‌ی داخلِ مهره می‌چرخد */
+html.cc .sq.hint-from .pc-w { fill: url(#cwh); filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .45)); }
+html.cc .sq.hint-from .pc-b { fill: url(#cbh); filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .5)); }
