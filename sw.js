@@ -1,10 +1,12 @@
 // کشِ ساده برای اینکه بازی با ربات بدونِ اینترنت هم باز شود.
 // همیشه اول از شبکه می‌گیرد (تا نسخه‌ی تازه بیاید) و فقط وقتی شبکه نیست از کش می‌خواند.
 
-const CACHE = "eh-v35";
+const CACHE = "eh-v36";
+const ENGINE = "eh-engine-1";   // Stockfish؛ با نسخه‌های تازه‌ی بازی پاک نمی‌شود
 const FILES = [
   "./", "./style.css", "./app.js", "./bots.js", "./bot-engine.js", "./bot-worker.js",
-  "./export-format.js", "./vendor/chess.js", "./fonts/AbarFaNum-VF.woff2",
+  "./export-format.js", "./vendor/chess.js", "./hint-engine.js",
+  "./analysis/", "./analysis/analysis.css", "./analysis/analysis.js", "./analysis/pieces.js", "./fonts/AbarFaNum-VF.woff2",
 ];
 
 self.addEventListener("install", (e) => {
@@ -16,7 +18,7 @@ self.addEventListener("message", (e) => { if (e.data === "skip") self.skipWaitin
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ENGINE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -26,23 +28,25 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
   if (url.pathname.includes("/vendor/")) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes("/stockfish/") ? ENGINE : CACHE).then((c) => c.put(e.request, copy)); }
       return res;
     })));
     return;
   }
+  // هر صفحه یک نسخه در کش دارد، بدونِ توجه به ?… آخرِ آدرس
+  const page = e.request.mode !== "navigate" ? null : url.pathname.includes("/analysis") ? "./analysis/" : "./";
   e.respondWith(
     fetch(e.request, { cache: "no-store" })   // همیشه از سرور بپرس که نسخه‌ی تازه‌ای هست یا نه
       .then((res) => {
-        if (res.ok) {
+        if (res.ok && !res.redirected) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request.mode === "navigate" && !url.pathname.includes("/analysis") ? "./" : e.request, copy));
+          caches.open(CACHE).then((c) => c.put(page || e.request, copy));
         }
         return res;
       })
-      .catch(async () =>
-        (await caches.match(e.request)) ||
-        (e.request.mode === "navigate" ? caches.match("./") : Response.error())
-      )
+      .catch(async () => {
+        if (page && url.pathname.endsWith("/analysis")) return Response.redirect(url.pathname + "/" + url.search);
+        return (await caches.match(page || e.request)) || Response.error();
+      })
   );
 });

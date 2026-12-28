@@ -12,6 +12,7 @@ const fetch = (u, o = {}) => _fetch(typeof u === "string" && u.startsWith("/api/
   API ? { credentials: "include", ...o } : o);
 import { BOTS, botById } from "./bots.js";
 import { formatGame } from "./export-format.js";
+import { bestMove, prepareOffline } from "./hint-engine.js";
 
 const $ = (s) => document.querySelector(s);
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -870,51 +871,11 @@ function paintClock() {
 }
 setInterval(() => { if (current === "table") paintClock(); }, 250);
 
-// Stockfish: قوی‌ترین موتورِ شطرنجِ متن‌باز، در یک رشته‌ی جدا. فقط برای سرنخ استفاده می‌شود
-// و اولین بار که لازم شود بار می‌شود (حدود ۱٫۹ مگابایت، بعد از آن از حافظه‌ی مرورگر).
-let sf = null;            // null: هنوز بار نشده | false: در این مرورگر کار نمی‌کند
-let sfReady = null;
-let sfJob = null;         // درخواستِ در جریان
-let sfSkip = 0;           // جواب‌هایی که مالِ درخواست‌های لغوشده‌اند
-function askStockfish(moves) {
-  if (sf === false) return Promise.reject(new Error("no stockfish"));
-  if (!sf) {
-    sfReady = new Promise((ready, fail) => {
-      try { sf = new Worker("./vendor/stockfish/stockfish-19-lite-single.js"); }
-      catch (err) { sf = false; return fail(err); }
-      const dead = (err) => { sf = false; fail(err); sfJob?.reject(err); sfJob = null; };
-      sf.onerror = dead;
-      const boot = setTimeout(() => dead(new Error("stockfish timeout")), 20000);
-      sf.onmessage = (e) => {
-        const line = String(e.data);
-        if (line === "uciok") sf.postMessage("isready");
-        else if (line === "readyok") { clearTimeout(boot); ready(); }
-        else if (line.startsWith("bestmove")) {
-          if (sfSkip > 0) return void sfSkip--;
-          const m = line.split(" ")[1] || "";
-          const job = sfJob;
-          sfJob = null;
-          job?.resolve(/^[a-h][1-8][a-h][1-8]/.test(m)
-            ? { from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || undefined } : null);
-        }
-      };
-      sf.postMessage("uci");
-    });
-  }
-  return sfReady.then(() => new Promise((resolve, reject) => {
-    if (sfJob) { sf.postMessage("stop"); sfSkip++; sfJob.reject(new Error("superseded")); }   // سرنخِ قبلی دیگر لازم نیست
-    sfJob = { resolve, reject };
-    const uci = moves.map((m) => m.from + m.to + (m.promotion || "")).join(" ");
-    sf.postMessage((S?.start ? "position fen " + S.start : "position startpos") + (uci ? " moves " + uci : ""));
-    sf.postMessage("go movetime " + (LITE ? 700 : 1500));
-  }));
-}
-
-// بهترین حرکت برای کسی که نوبتش است، با همان موتورِ ربات حساب می‌شود
+// بهترین حرکت برای کسی که نوبتش است؛ مدل‌هایش در hint-engine.js است
 // سرنخ فقط با افزونه‌ی سرنخِ اسکریپت روشن می‌شود (html.fx-hint)؛ در بازیِ آنلاین با آدمِ دیگر هیچ‌وقت
 let hint = null, hintKey = null;
 const hintAllowed = () => S?.mode !== "duo" && document.documentElement.classList.contains("fx-hint");
-window.addEventListener("fx-hint", () => wantHint());
+window.addEventListener("fx-hint", () => { prepareOffline(); wantHint(); });
 function wantHint() {
   if (!S || !canMove() || !hintAllowed()) return;
   const key = S.id + ":" + S.moves.length;
@@ -922,10 +883,8 @@ function wantHint() {
   hintKey = key;
   hint = null;
   const settle = new Promise((r) => setTimeout(r, 700));   // تا حرکتِ مهره روی صفحه تمام شود
-  // اول Stockfish؛ اگر بار نشد یا جواب نداد، موتورِ ساده‌ی خودمان
   const moves = S.moves;
-  // موتورِ ساده فقط چیدمانِ معمولی را می‌شناسد
-  const best = askStockfish(moves).catch(() => (S.start ? null : askBot("hint", moves.map((m) => m.san))));
+  const best = bestMove({ fen: S.start || null, uci: moves.map((m) => m.from + m.to + (m.promotion || "")), sans: moves.map((m) => m.san) }, LITE);
   Promise.all([best, settle]).then(([mv]) => {
     if (hintKey !== key || !mv) return;
     hint = mv;

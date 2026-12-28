@@ -2,6 +2,7 @@
 // بُرد را طوری می‌سازد که اسکریپتِ تمپرمانکی بخواندش: #board، .piece[data-piece]، .flipped
 import { Chess } from "../vendor/chess.js";
 import { PIECES } from "./pieces.js";
+import { bestMove, prepareOffline } from "../hint-engine.js";
 
 const $ = (s) => document.querySelector(s);
 const FILES = "abcdefgh";
@@ -273,35 +274,19 @@ function up(e) {
   }
 }
 
-// ───── engine hint (Stockfish) ─────
-let sf = null, sfFen = null, sfDead = false;
-function askHint() {
-  if (!hintAllowed() || !hintOn || editing || sfDead || game.isGameOver()) return;
-  if (!sf) {
-    try { sf = new Worker("../vendor/stockfish/stockfish-19-lite-single.js"); }
-    catch { sfDead = true; return; }
-    sf.onerror = () => { sfDead = true; };
-    sf.onmessage = (e) => {
-      const msg = String(e.data);
-      if (!msg.startsWith("bestmove")) return;
-      const asked = sfFen;
-      sfFen = null;
-      if (asked === game.fen()) {
-        const m = msg.split(" ")[1] || "";
-        if (/^[a-h][1-8]/.test(m)) {
-          hintFrom = m.slice(0, 2);
-          hintTo = m.slice(2, 4);
-          render();
-          for (const id of ["cwh-a", "cbh-a"]) document.getElementById(id)?.beginElement?.();
-        }
-      } else askHint();
-    };
-    sf.postMessage("uci");
-  }
-  if (sfFen) { sf.postMessage("stop"); return; }   // the answer to the old position comes back first, then we ask again
-  sfFen = game.fen();
-  sf.postMessage("position fen " + sfFen);
-  sf.postMessage("go movetime 1200");
+// ───── engine hint (models live in ../hint-engine.js) ─────
+let asked = null;
+async function askHint() {
+  if (!hintAllowed() || !hintOn || editing || game.isGameOver()) return;
+  const fen = game.fen();
+  if (asked === fen) return;
+  asked = fen;
+  const m = await bestMove({ fen, uci: [], sans: [] }).catch(() => null);
+  if (asked === fen) asked = null;
+  if (!m || editing || !hintOn || fen !== game.fen()) return;
+  hintFrom = m.from;
+  hintTo = m.to;
+  render();
 }
 
 // ───── load PGN / FEN ─────
@@ -425,7 +410,7 @@ function act(a) {
 }
 const paintHint = () => { $("#hint-toggle").hidden = !hintAllowed(); $("#hint-toggle").textContent = "Best move hint: " + (hintOn ? "On" : "Off"); };
 
-window.addEventListener("fx-hint", () => { paintHint(); if (!hintFrom) askHint(); });
+window.addEventListener("fx-hint", () => { prepareOffline(); paintHint(); if (!hintFrom) askHint(); });
 
 function init() {
   // ?fen=… or #fen=… opens that position
@@ -490,3 +475,5 @@ function init() {
   $("#setup-cancel").onclick = () => endSetup(false);
 }
 init();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).catch(() => {});   // works offline too
