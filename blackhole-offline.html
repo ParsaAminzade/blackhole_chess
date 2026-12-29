@@ -1145,6 +1145,7 @@ html.offline :is(#who, #conn, .offline-hide) { display: none !important; }
 <script>(() => {
 // نسخه‌ی آفلاین تمپرمانکی ندارد؛ این‌ها جای ابزارهای آن را می‌گیرد و تنظیم‌ها را در مرورگر نگه می‌دارد.
 document.documentElement.classList.add('offline');
+const BUILT_IN = true;
 const mem = {};
 const box = {
   get: (k) => { try { return localStorage.getItem(k) ?? undefined; } catch { return mem[k]; } },
@@ -1179,6 +1180,23 @@ window.fetch = () => Promise.reject(new TypeError('offline'));   // این نس�
 'use strict';
 if (window.chessEvents) return;
 
+// سایتِ ما را از روی ساختارش می‌شناسد، نه از روی آدرس: <div id="board" data-chess-game>
+// اگر این نشانه در صفحه نباشد، اسکریپت هیچ کاری نمی‌کند.
+const whenOurs = (run) => {
+  const ours = () => document.getElementById('board')?.hasAttribute('data-chess-game');
+  const go = () => {
+    // نسخه‌ی آفلاین همین اسکریپت را داخلِ خودش دارد؛ دو بار اجرا نشود
+    if (typeof BUILT_IN === 'undefined' && document.documentElement.classList.contains('offline')) return;
+    run();
+  };
+  if (ours()) return go();
+  if (document.readyState !== 'loading') return;
+  const watch = new MutationObserver(() => { if (ours()) { watch.disconnect(); go(); } });
+  watch.observe(document, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => watch.disconnect(), { once: true });
+};
+
+whenOurs(() => {
 // ════════════════════════════════════════════════════════════
 //  موتورِ سرنخ و صداها (از src/engine و public/sounds)
 // ════════════════════════════════════════════════════════════
@@ -1671,6 +1689,7 @@ const start = () => {
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
 else start();
+});
 })();
 
 })();</script>
@@ -1898,7 +1917,7 @@ else start();
           <i class="halo"></i><i class="ring"></i><i class="disk"></i><i class="shadow"></i><i class="disk front"></i>
         </div>
         <div class="board-frame glass">
-          <div id="board" class="board" role="grid" aria-label="صفحه‌ی شطرنج"></div>
+          <div id="board" data-chess-game class="board" role="grid" aria-label="صفحه‌ی شطرنج"></div>
           <div id="promo" class="promo" hidden>
             <p>سرباز به چه مهره‌ای تبدیل شود؟</p>
             <div id="promo-options" class="promo-options"></div>
