@@ -3,9 +3,9 @@ BH.addon({
   id: 'sounds',
   name: 'صداها',
   files: {   // هر کدام را می‌شود از پنل با فایلِ خودتان عوض کرد
-    capture: { name: 'صدای زدن مهره', default: () => GM_getResourceURL('capture') },
-    check: { name: 'صدای کیش', default: () => GM_getResourceURL('check') },
-    mate: { name: 'صدای مات', default: () => GM_getResourceURL('mate') },
+    capture: { name: 'صدای زدن مهره', default: () => SOUNDS.capture },
+    check: { name: 'صدای کیش', default: () => SOUNDS.check },
+    mate: { name: 'صدای مات', default: () => SOUNDS.mate },
   },
   start({ on, play, preload }) {
     const RANK = { capture: 1, check: 2, mate: 3 };

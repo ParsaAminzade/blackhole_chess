@@ -9,9 +9,10 @@
 | `src/2-core.js` | خواندن صفحه، رویدادها و ابزار افزونه‌ها |
 | `src/addons/theme.js` | ظاهر بازی |
 | `src/addons/pieces.js` | مهره‌ها |
-| `src/addons/hint.js` | روشن کردن سرنخ، انتخاب مدل و شکل آن (خود مدل‌ها در `public/hint-engine.js`) |
+| `src/addons/hint.js` | روشن کردن سرنخ، انتخاب مدل و شکل آن |
+| `src/engine/` | موتور «سبک خودتان»؛ داخل اسکریپت می‌رود، روی سایت نیست |
 | `src/addons/effects.js` | افکت‌های تصویری |
-| `src/addons/sounds.js` | صداها |
+| `src/addons/sounds.js` | صداها (فایل‌ها از `public/sounds` داخل اسکریپت می‌روند) |
 | `src/3-panel.js` | پنل افزونه‌ها |
 | `src/4-start.js` | اجرای افزونه‌های روشن |
 | `addon-template.js` | نمونه برای ساختن افزونه‌ی تازه |
@@ -19,6 +20,9 @@
 بعد از تغییر در `src`، نسخه را در `header.txt` بالا ببرید و اجرا کنید:
 
     node userscripts/build.mjs
+    node offline/build.mjs
+
+دستور دوم نسخه‌ی آفلاین (`public/blackhole-offline.html`) را با همین اسکریپت از نو می‌سازد.
 
 ## افزونه‌ی تازه
 

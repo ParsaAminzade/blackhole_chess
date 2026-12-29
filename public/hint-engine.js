@@ -2,18 +2,20 @@
 //   auto    Stockfish؛ اگر آماده نبود، موتورِ ساده
 //   strong  Stockfish با فکرِ بیشتر
 //   fast    Stockfish با فکرِ کمتر
-//   style   «سبکِ خودتان» (style-engine.js)؛ دانلودِ جدا ندارد
+//   style   «سبکِ خودتان»؛ موتورش داخلِ خودِ اسکریپت است، نه روی سایت
 //   simple  موتورِ ساده‌ی خودمان؛ دانلودِ جدا ندارد
 // اگر مدلِ انتخابی جواب ندهد، موتورِ ساده جواب می‌دهد.
+import { openWorker, hasInline } from "./worker.js";
 const at = (path) => new URL(path, import.meta.url);
 const SF_JS = "./vendor/stockfish/stockfish-19-lite-single.js";
 const SF_WASM = "./vendor/stockfish/stockfish-19-lite-single.wasm";
 const TIME = { auto: 1500, strong: 4000, fast: 300 };
-const OWN = { style: "./style-worker.js", simple: "./bot-worker.js" };   // موتورهای خودمان
+const OWN = { style: "style-worker", simple: "bot-worker" };   // موتورهای خودمان
 const WAIT = 4000;   // اگر Stockfish تا این زمان بالا نیامد، این بار موتورِ ساده جواب می‌دهد
 
 export const hintModel = () => {
   const m = document.documentElement.dataset.hintModel;
+  if (m === "style" && !hasInline(OWN.style)) return "auto";
   return OWN[m] || TIME[m] ? m : "auto";
 };
 
@@ -68,7 +70,7 @@ async function askStockfish({ fen, uci }, time) {
 const running = {};
 let seq = 0;
 function askOwn(name, { fen, uci, sans }, lite) {
-  const own = running[name] ??= { worker: new Worker(at(OWN[name]), { type: "module" }), waiting: new Map() };
+  const own = running[name] ??= { worker: openWorker(OWN[name]), waiting: new Map() };
   const { worker, waiting } = own;
   worker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.move || null); waiting.delete(data.id); };
   worker.onerror = () => { delete running[name]; for (const f of waiting.values()) f(null); waiting.clear(); };

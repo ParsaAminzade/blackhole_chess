@@ -8,8 +8,13 @@ const parts = [
   ["افزونه: افکت‌ها", "addons/effects.js"], ["افزونه: صداها", "addons/sounds.js"],
   ["پنل افزونه‌ها", "3-panel.js"], ["شروع", "4-start.js"],
 ];
+// موتور و صداها داخلِ خودِ اسکریپت می‌روند تا چیزی از سایت گرفته نشود
+const plain = (f) => read(f).replace(/^import .*$/gm, "").replace(/^export .*$/gm, "");
+const engine = "'use strict';\n" + plain("engine/style-engine.js") + "\n" + plain("engine/style-worker.js");
+const sound = (name) => "data:audio/ogg;base64," + fs.readFileSync(new URL(`../public/sounds/${name}.ogg`, import.meta.url)).toString("base64");
+const data = `const STYLE_ENGINE = ${JSON.stringify(engine)};\nconst SOUNDS = ${JSON.stringify(Object.fromEntries(["capture", "check", "mate"].map((n) => [n, sound(n)])))};`;
 const line = "═".repeat(60);
 const toc = parts.map(([name, f], i) => `//  ${i + 1}. ${name}  (src/${f})`).join("\n");
 const body = parts.map(([name, f], i) => `// ${line}\n//  ${i + 1}. ${name}\n// ${line}\n${read(f)}`).join("\n\n");
 fs.writeFileSync(new URL("./blackhole-fx.user.js", import.meta.url),
-  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\nif (window.chessEvents) return;\n\n${body}\n})();\n`);
+  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\nif (window.chessEvents) return;\n\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n${body}\n})();\n`);

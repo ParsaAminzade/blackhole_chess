@@ -80,7 +80,7 @@ const toolsFor = (addon) => {
     getPosition: () => ({ ...position }),
     getMyColor: () => (board ? myColor() : null),
     play: (name) => { const a = load(name); if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
-    preload: () => (window.requestIdleCallback ?? setTimeout)(() => Object.keys(addon.files ?? {}).forEach(load)),
+    preload: () => setTimeout(() => Object.keys(addon.files ?? {}).forEach(load), 300),
   };
 };
 
