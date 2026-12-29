@@ -13,8 +13,12 @@ const plain = (f) => read(f).replace(/^import .*$/gm, "").replace(/^export .*$/g
 const engine = "'use strict';\n" + plain("engine/style-engine.js") + "\n" + plain("engine/style-worker.js");
 const sound = (name) => "data:audio/ogg;base64," + fs.readFileSync(new URL(`../public/sounds/${name}.ogg`, import.meta.url)).toString("base64");
 const data = `const STYLE_ENGINE = ${JSON.stringify(engine)};\nconst SOUNDS = ${JSON.stringify(Object.fromEntries(["capture", "check", "mate"].map((n) => [n, sound(n)])))};`;
+// فایلِ chess-events همان‌طور که هست می‌آید؛ window.chessEvents آن فقط داخلِ همین اسکریپت است.
+// تنها تغییر: چون تمپرمانکی اینجا جدا از صفحه اجرا می‌شود، board.game باید از خودِ صفحه خوانده شود.
+const events = read("chess-events.js").replace(/^\/\/ ==UserScript==[\s\S]*?==\/UserScript==\n+/, "").replace(/\bboard\.game\b/g, "(board.wrappedJSObject ?? board).game");
+if (!events.includes("window.chessEvents =")) throw new Error("chess-events.js ناشناخته است");
 const line = "═".repeat(60);
 const toc = parts.map(([name, f], i) => `//  ${i + 1}. ${name}  (src/${f})`).join("\n");
 const body = parts.map(([name, f], i) => `// ${line}\n//  ${i + 1}. ${name}\n// ${line}\n${read(f)}`).join("\n\n");
 fs.writeFileSync(new URL("./blackhole-fx.user.js", import.meta.url),
-  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\nif (window.chessEvents) return;\n\n${read("0-find.js")}\n\nwhenOurs(() => {\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n${body}\n});\n})();\n`);
+  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\n${read("0-find.js")}\n\nwhenBoard((OURS) => {\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n// ${line}\n//  معماری chess-events (src/chess-events.js)، برای تخته‌های دیگر\n// ${line}\nconst startChessEvents = (window) => {\n${events}\n};\n\n${body}\n});\n})();\n`);

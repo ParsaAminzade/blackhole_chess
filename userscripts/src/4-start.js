@@ -3,20 +3,24 @@ for (const [id, code] of Object.entries(GM_getValue('addons', {}))) {   // فا�
   try { register(readAddonFile(code), true); } catch (err) { loadProblems.push(id + ': ' + err.message); }
 }
 GM_registerMenuCommand('افزونه‌ها', openPanel);
-document.documentElement.classList.add('fx-ext');   // صفحه صدا و افکتِ خودش را نمی‌سازد
+if (OURS) document.documentElement.classList.add('fx-ext');   // صفحه صدا و افکتِ خودش را نمی‌سازد
 addCss(`.bhfx { position: fixed; pointer-events: none; z-index: 2147483000; will-change: transform, opacity; }
   @media (prefers-reduced-motion: reduce) { .bhfx { animation-duration: .01s !important; } }`);
 const disabled = GM_getValue('off', []);
-const active = [...addons.values()].filter((a) => !disabled.includes(a.id)).map((a) => ({ a, tools: toolsFor(a) }));
+const active = [...addons.values()].filter(fits).filter((a) => !disabled.includes(a.id)).map((a) => ({ a, tools: toolsFor(a) }));
 const run = (step) => {
   for (const { a, tools } of active) {
     try { a[step]?.(tools); } catch (err) { loadProblems.push(a.id + ': ' + err.message); console.error('[blackhole]', a.id, err); }
   }
 };
-for (const { a } of active) if (a.css) addCss(a.css);
+for (const { a } of active) {
+  const css = OURS ? a.css : a.otherCss?.() ?? (a.ownSiteCss ? '' : a.css);
+  if (css) addCss(css);
+}
 run('early');
-window.chessEvents = { on, off, getBoard: () => board, getPosition: () => ({ ...position }), getMyColor: () => (board ? myColor() : null), getSquareRect };
+if (OURS) window.chessEvents = { on, off, getBoard: () => board, getPosition: positionNow, getMyColor: () => (board ? myColor() : null), getSquareRect };
 const start = () => {
+  if (!OURS) { run('start'); useChessEvents(); return; }
   board = document.querySelector('#board');
   if (!board) return;
   run('start');

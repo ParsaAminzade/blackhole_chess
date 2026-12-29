@@ -14,12 +14,15 @@ let board = null;
 let position = {};
 let lastColor = null;
 let ended = false;
-const myColor = () => (board.classList.contains('flipped') ? 'b' : 'w');
+const scope = {};   // روی تخته‌های دیگر، chess-events خودش را اینجا می‌گذارد
+const myColor = () => (scope.chessEvents ? scope.chessEvents.getMyColor() : board.classList.contains('flipped') ? 'b' : 'w');
+const positionNow = () => (scope.chessEvents ? scope.chessEvents.getPosition() : { ...position });
 const cell = (square) => board?.querySelector('[data-sq="' + square + '"]');
 const pieceAt = (square) => cell(square)?.querySelector(PIECE);
 const eachPiece = (fn) => { for (const el of board.querySelectorAll(PIECE)) fn(el, el.dataset.piece, el.parentElement.dataset.sq); };
 const readPosition = () => { const found = {}; eachPiece((el, kind, square) => { found[square] = kind; }); return found; };
 const getSquareRect = (square) => {
+  if (scope.chessEvents) return scope.chessEvents.getSquareRect(square);
   const r = cell(square)?.getBoundingClientRect();
   return r ? { left: r.left, top: r.top, size: r.width } : null;
 };
@@ -53,6 +56,30 @@ const observer = new MutationObserver(() => {
   for (const { position: between, ...move } of moves) { position = between ?? next; onMove(move); }
 });
 
+// روی تخته‌های دیگر خواندنِ صفحه و رویدادها کارِ chess-events است؛ اینجا فقط به افزونه‌ها می‌رسد
+const useChessEvents = () => {
+  startChessEvents(scope);
+  const events = scope.chessEvents;
+  board = events.getBoard();
+  events.on('board', ({ element }) => { board = element; emit('board', { element }); });
+  for (const name of ['touch', 'move', 'capture', 'captured', 'castle', 'promote', 'check', 'checked', 'draw']) events.on(name, (d) => emit(name, d));
+  for (const name of ['win', 'lose']) {
+    events.on(name, (d) => emit(name, { ...d, king: kingSquare(positionNow(), d.result === '1-0' ? 'b' : 'w') }));
+  }
+};
+
+// ── صدا ──
+let audioContext = null;
+const decoded = {};
+const playDecoded = async (url) => {   // بعضی سایت‌ها پخشِ فایلِ داخلی را می‌بندند؛ این راه به آن بستگی ندارد
+  audioContext ??= new AudioContext();
+  if (!decoded[url]) decoded[url] = await audioContext.decodeAudioData(Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer);
+  const source = audioContext.createBufferSource();
+  source.buffer = decoded[url];
+  source.connect(audioContext.destination);
+  source.start();
+};
+
 // ── ابزارِ افزونه‌ها ──
 const addCss = (text) => { const s = document.createElement('style'); s.textContent = text; document.documentElement.appendChild(s); };
 const mark = (square, cls, ms, text) => {   // یک عنصرِ موقت روی یک خانه
@@ -77,15 +104,16 @@ const toolsFor = (addon) => {
   const load = (name) => { const url = audio[name] ? '' : file(name); if (url) audio[name] = new Audio(url); return audio[name]; };
   return {
     on, mark, pieceAt, eachPiece, getSquareRect, file, option: (name) => optionOf(addon, name),
-    getPosition: () => ({ ...position }),
+    getPosition: positionNow,
     getMyColor: () => (board ? myColor() : null),
-    play: (name) => { const a = load(name); if (a) { a.currentTime = 0; a.play().catch(() => {}); } },
+    play: (name) => { const a = load(name); if (a) { a.currentTime = 0; a.play().catch((err) => { if (err.name === 'NotSupportedError') playDecoded(a.src).catch(() => {}); }); } },
     preload: () => setTimeout(() => Object.keys(addon.files ?? {}).forEach(load), 300),
   };
 };
 
 // ── فهرستِ افزونه‌ها ──
 const addons = new Map();
+const fits = (addon) => OURS || !addon.onlyOurs;   // onlyOurs: فقط در بازیِ خودمان
 const register = (addon, mine) => {
   if (!addon || !/^[\w-]+$/.test(addon.id ?? '')) throw new Error('id افزونه باید فقط حرف انگلیسی، عدد، - یا _ باشد.');
   addons.set(addon.id, { ...addon, mine });

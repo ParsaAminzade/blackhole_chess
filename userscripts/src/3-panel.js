@@ -31,7 +31,7 @@ function openPanel() {
   const draw = () => {
     $('.list').textContent = '';
     const offList = GM_getValue('off', []), saved = GM_getValue('addons', {});
-    for (const a of addons.values()) {
+    for (const a of [...addons.values()].filter(fits)) {
       const card = make('div', '', 'card'), row = make('div', '', 'row'), label = make('label'), box = make('input');
       box.type = 'checkbox'; box.checked = !offList.includes(a.id);
       box.onchange = () => { dirty = true; GM_setValue('off', box.checked ? GM_getValue('off', []).filter((x) => x !== a.id) : [...GM_getValue('off', []), a.id]); };

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      5.1.0
-// @description  صدا، افکت و مهره‌های بازی شطرنج سیاه‌چاله، سبک برای گوشی. روی هر آدرسی که ساختار بازی خودمان را داشته باشد اجرا می‌شود.
+// @version      6.0.0
+// @description  صدا، افکت و مهره‌های خودمان روی هر تخته‌ای که chess-events می‌شناسد. سرنخ فقط در بازی خودمان.
 // @match        *://*/*
 // @run-at       document-start
 // @noframes
