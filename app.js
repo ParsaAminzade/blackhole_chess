@@ -6,13 +6,14 @@
 import { Chess } from "./vendor/chess.js";
 // روی GitHub Pages سرور نداریم؛ API و اتصالِ زنده از Cloudflare می‌آید
 const API = location.hostname.endsWith("github.io") ? "https://event-horizon-chess.p128parsa.workers.dev" : "";
-const HOME = location.origin + location.pathname;
+const HOME = location.href.split(/[?#]/)[0];
 const _fetch = window.fetch.bind(window);
 const fetch = (u, o = {}) => _fetch(typeof u === "string" && u.startsWith("/api/") ? API + u : u,
   API ? { credentials: "include", ...o } : o);
 import { BOTS, botById } from "./bots.js";
 import { formatGame } from "./export-format.js";
 import { bestMove, prepareOffline } from "./hint-engine.js";
+import { openWorker } from "./worker.js";
 
 const $ = (s) => document.querySelector(s);
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -649,7 +650,7 @@ function openBotTable() {
   $("#bc-name").textContent = b.name;
   $("#bc-title").textContent = `${b.title} — سطح ${b.level} از ۱۰`;
   $("#bc-tricks").innerHTML = chipsHTML(b.tricks);
-  $("#again").href = "/#bots";
+  $("#again").href = "#bots";
   // با برگشتن به بازی، یک دقیقه‌ی تازه شروع می‌شود تا کسی به‌خاطرِ بیرون‌رفتن نبازد
   if (!botOutcome()) { botGame.deadline = bc.turn() === botGame.color ? Date.now() + TURN_MS : null; saveBot(); }
   sel = null;
@@ -684,7 +685,7 @@ function askBot(botId, sans) {
   // ربات در یک رشته‌ی جدا فکر می‌کند؛ اگر مرورگر نتواند، در همین رشته
   if (worker === null) {
     try {
-      worker = new Worker("./bot-worker.js", { type: "module" });
+      worker = openWorker("bot-worker");
       worker.onmessage = (e) => { pending.get(e.data.id)?.(e.data); pending.delete(e.data.id); };
       worker.onerror = () => { worker = false; for (const f of pending.values()) f({ retry: true }); pending.clear(); };
     } catch { worker = false; }
