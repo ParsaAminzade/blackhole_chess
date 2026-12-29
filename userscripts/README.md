@@ -4,7 +4,8 @@
 
 | فایل | کارش |
 |---|---|
-| `src/header.txt` | نام، نسخه و دامنه‌ها (`@match`) |
+| `src/header.txt` | نام و نسخه |
+| `src/0-find.js` | شناختن سایت از روی `<div id="board" data-chess-game>`؛ آدرس مهم نیست |
 | `src/1-rules.js` | قوانین شطرنج و پیدا کردن حرکت |
 | `src/2-core.js` | خواندن صفحه، رویدادها و ابزار افزونه‌ها |
 | `src/addons/theme.js` | ظاهر بازی |

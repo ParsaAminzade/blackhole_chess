@@ -1,10 +1,9 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      5.0.0
-// @description  صدا، افکت و مهره‌های بازی شطرنج سیاه‌چاله، سبک برای گوشی. فقط روی سایت خودمان اجرا می‌شود.
-// @match        https://event-horizon-chess.p128parsa.workers.dev/*
-// @match        https://parsaaminzade.github.io/blackhole_chess/*
+// @version      5.1.0
+// @description  صدا، افکت و مهره‌های بازی شطرنج سیاه‌چاله، سبک برای گوشی. روی هر آدرسی که ساختار بازی خودمان را داشته باشد اجرا می‌شود.
+// @match        *://*/*
 // @run-at       document-start
 // @noframes
 // @grant        GM_getValue
@@ -29,6 +28,23 @@
 'use strict';
 if (window.chessEvents) return;
 
+// سایتِ ما را از روی ساختارش می‌شناسد، نه از روی آدرس: <div id="board" data-chess-game>
+// اگر این نشانه در صفحه نباشد، اسکریپت هیچ کاری نمی‌کند.
+const whenOurs = (run) => {
+  const ours = () => document.getElementById('board')?.hasAttribute('data-chess-game');
+  const go = () => {
+    // نسخه‌ی آفلاین همین اسکریپت را داخلِ خودش دارد؛ دو بار اجرا نشود
+    if (typeof BUILT_IN === 'undefined' && document.documentElement.classList.contains('offline')) return;
+    run();
+  };
+  if (ours()) return go();
+  if (document.readyState !== 'loading') return;
+  const watch = new MutationObserver(() => { if (ours()) { watch.disconnect(); go(); } });
+  watch.observe(document, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => watch.disconnect(), { once: true });
+};
+
+whenOurs(() => {
 // ════════════════════════════════════════════════════════════
 //  موتورِ سرنخ و صداها (از src/engine و public/sounds)
 // ════════════════════════════════════════════════════════════
@@ -521,4 +537,5 @@ const start = () => {
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
 else start();
+});
 })();

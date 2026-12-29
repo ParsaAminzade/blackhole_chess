@@ -1,5 +1,6 @@
 // نسخه‌ی آفلاین تمپرمانکی ندارد؛ این‌ها جای ابزارهای آن را می‌گیرد و تنظیم‌ها را در مرورگر نگه می‌دارد.
 document.documentElement.classList.add('offline');
+const BUILT_IN = true;
 const mem = {};
 const box = {
   get: (k) => { try { return localStorage.getItem(k) ?? undefined; } catch { return mem[k]; } },

@@ -17,4 +17,4 @@ const line = "═".repeat(60);
 const toc = parts.map(([name, f], i) => `//  ${i + 1}. ${name}  (src/${f})`).join("\n");
 const body = parts.map(([name, f], i) => `// ${line}\n//  ${i + 1}. ${name}\n// ${line}\n${read(f)}`).join("\n\n");
 fs.writeFileSync(new URL("./blackhole-fx.user.js", import.meta.url),
-  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\nif (window.chessEvents) return;\n\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n${body}\n})();\n`);
+  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\nif (window.chessEvents) return;\n\n${read("0-find.js")}\n\nwhenOurs(() => {\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n${body}\n});\n})();\n`);
