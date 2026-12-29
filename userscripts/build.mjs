@@ -17,8 +17,17 @@ const data = `const STYLE_ENGINE = ${JSON.stringify(engine)};\nconst SOUNDS = ${
 // تنها تغییر: چون تمپرمانکی اینجا جدا از صفحه اجرا می‌شود، board.game باید از خودِ صفحه خوانده شود.
 const events = read("chess-events.js").replace(/^\/\/ ==UserScript==[\s\S]*?==\/UserScript==\n+/, "").replace(/\bboard\.game\b/g, "(board.wrappedJSObject ?? board).game");
 if (!events.includes("window.chessEvents =")) throw new Error("chess-events.js ناشناخته است");
+// سایت‌های غیرمجاز: از فایلِ خصوصی خوانده می‌شود و فقط هشِ اسم‌ها در اسکریپت می‌آید
+const list = new URL("./blocked-sites.txt", import.meta.url);
+if (!fs.existsSync(list)) throw new Error("userscripts/blocked-sites.txt نیست؛ بدونِ آن اسکریپت ساخته نمی‌شود.");
+const sites = fs.readFileSync(list, "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter((s) => s && !s.startsWith("#"))
+  .map((s) => s.replace(/^https?:\/\//, "").replace(/[/:?#].*$/, "").replace(/^www\./, ""));
+for (const s of sites) if (!/^[^\s.]+(\.[^\s.]+)+$/.test(s)) throw new Error("این خط اسمِ سایت نیست: " + s);
+const siteMark = new Function(read("0-block.js") + "\nreturn siteMark;")();
+const block = read("0-block.js").replace("const BLOCKED = [];", `const BLOCKED = ${JSON.stringify(sites.map(siteMark).sort())};`);
+console.log("سایت‌های غیرمجاز:", sites.length);
 const line = "═".repeat(60);
 const toc = parts.map(([name, f], i) => `//  ${i + 1}. ${name}  (src/${f})`).join("\n");
 const body = parts.map(([name, f], i) => `// ${line}\n//  ${i + 1}. ${name}\n// ${line}\n${read(f)}`).join("\n\n");
 fs.writeFileSync(new URL("./blackhole-fx.user.js", import.meta.url),
-  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\n${read("0-find.js")}\n\nwhenBoard((OURS) => {\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n// ${line}\n//  معماری chess-events (src/chess-events.js)، برای تخته‌های دیگر\n// ${line}\nconst startChessEvents = (window) => {\n${events}\n};\n\n${body}\n});\n})();\n`);
+  `${read("header.txt")}\n\n// این فایل با build.mjs ساخته می‌شود. بخش‌ها:\n${toc}\n\n(() => {\n'use strict';\n${block}\n\n${read("0-find.js")}\n\nwhenBoard((OURS) => {\n// ${line}\n//  موتورِ سرنخ و صداها (از src/engine و public/sounds)\n// ${line}\n${data}\n\n// ${line}\n//  معماری chess-events (src/chess-events.js)، برای تخته‌های دیگر\n// ${line}\nconst startChessEvents = (window) => {\n${events}\n};\n\n${body}\n});\n})();\n`);

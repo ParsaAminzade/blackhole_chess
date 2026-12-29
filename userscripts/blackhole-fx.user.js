@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      6.0.0
+// @version      6.1.0
 // @description  صدا، افکت و مهره‌های خودمان روی هر تخته‌ای که chess-events می‌شناسد. سرنخ فقط در بازی خودمان.
 // @match        *://*/*
 // @run-at       document-start
@@ -26,6 +26,25 @@
 
 (() => {
 'use strict';
+// سایت‌های غیرمجاز: اسکریپت آنجا اصلاً روشن نمی‌شود.
+// اسمشان اینجا نیست، فقط اثرِ یک‌طرفه‌شان. build.mjs فهرست را از فایلِ خصوصیِ blocked-sites.txt می‌سازد.
+const BLOCKED = ["14on0mz1xeziep","15mea8yzohul0","187qliy1c7dngg","1a6gb1bw0z3qe","1ehg4qq6f9mk3","1kgmq45mxu0iz","1nfd4c8156i685","1nvqzcctkwapt","1oykf7r1reyan3","1r21v6t1pr5t2p","1ulxea21dopx4v","6z549qyma3he","nlt6wehml1my","qlfd0116nzcci"];
+const siteMark = (name) => {
+  let a = 0x9e3779b9, b = 0x243f6a88;
+  for (let round = 0; round < 3000; round++) {   // تکرار، حدس زدنِ انبوه را کند می‌کند
+    for (let i = 0; i < name.length; i++) {
+      const c = name.charCodeAt(i) + round;
+      a = Math.imul(a ^ c, 0x85ebca6b); a ^= a >>> 13;
+      b = Math.imul(b ^ c ^ a, 0xc2b2ae35); b ^= b >>> 16;
+    }
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+};
+const siteBlocked = (host) => {   // زیردامنه‌ها هم حساب‌اند: www.example.com ← example.com
+  const parts = host.toLowerCase().replace(/\.$/, '').split('.');
+  return parts.some((_, i) => i < parts.length - 1 && BLOCKED.includes(siteMark(parts.slice(i).join('.'))));
+};
+
 // تخته را از روی ساختارش می‌شناسد، نه از روی آدرس. اگر تخته‌ای نباشد هیچ کاری نمی‌کند.
 //   run(true)   سایتِ خودمان: <div id="board" data-chess-game>
 //   run(false)  هر تخته‌ای که در PROFILES فایلِ chess-events.js آمده
@@ -35,6 +54,7 @@ const whenBoard = (run) => {
   const go = (ours) => {
     if (started) return;
     started = true;
+    if (siteBlocked(location.hostname)) return;
     // نسخه‌ی آفلاین همین اسکریپت را داخلِ خودش دارد؛ دو بار اجرا نشود
     if (typeof BUILT_IN === 'undefined' && document.documentElement.classList.contains('offline')) return;
     run(ours);

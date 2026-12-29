@@ -7,6 +7,7 @@ const whenBoard = (run) => {
   const go = (ours) => {
     if (started) return;
     started = true;
+    if (siteBlocked(location.hostname)) return;
     // نسخه‌ی آفلاین همین اسکریپت را داخلِ خودش دارد؛ دو بار اجرا نشود
     if (typeof BUILT_IN === 'undefined' && document.documentElement.classList.contains('offline')) return;
     run(ours);
