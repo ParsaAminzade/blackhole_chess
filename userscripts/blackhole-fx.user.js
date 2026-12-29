@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      6.1.0
+// @version      6.1.1
 // @description  صدا، افکت و مهره‌های خودمان روی هر تخته‌ای که chess-events می‌شناسد. سرنخ فقط در بازی خودمان.
 // @match        *://*/*
 // @run-at       document-start
@@ -28,7 +28,7 @@
 'use strict';
 // سایت‌های غیرمجاز: اسکریپت آنجا اصلاً روشن نمی‌شود.
 // اسمشان اینجا نیست، فقط اثرِ یک‌طرفه‌شان. build.mjs فهرست را از فایلِ خصوصیِ blocked-sites.txt می‌سازد.
-const BLOCKED = ["14on0mz1xeziep","15mea8yzohul0","187qliy1c7dngg","1a6gb1bw0z3qe","1ehg4qq6f9mk3","1kgmq45mxu0iz","1nfd4c8156i685","1nvqzcctkwapt","1oykf7r1reyan3","1r21v6t1pr5t2p","1ulxea21dopx4v","6z549qyma3he","nlt6wehml1my","qlfd0116nzcci"];
+const BLOCKED = ["14on0mz1xeziep","15mea8yzohul0","1a6gb1bw0z3qe","1ehg4qq6f9mk3","1kgmq45mxu0iz","1nfd4c8156i685","1nvqzcctkwapt","1oykf7r1reyan3","1r21v6t1pr5t2p","1ulxea21dopx4v","6z549qyma3he","nlt6wehml1my","qlfd0116nzcci"];
 const siteMark = (name) => {
   let a = 0x9e3779b9, b = 0x243f6a88;
   for (let round = 0; round < 3000; round++) {   // تکرار، حدس زدنِ انبوه را کند می‌کند

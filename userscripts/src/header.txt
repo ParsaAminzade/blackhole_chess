@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blackhole Chess FX
 // @namespace    blackhole-chess
-// @version      6.1.0
+// @version      6.1.1
 // @description  صدا، افکت و مهره‌های خودمان روی هر تخته‌ای که chess-events می‌شناسد. سرنخ فقط در بازی خودمان.
 // @match        *://*/*
 // @run-at       document-start
