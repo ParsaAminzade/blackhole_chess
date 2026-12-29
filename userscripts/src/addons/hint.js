@@ -4,8 +4,8 @@ BH.addon({
   id: 'hint',
   name: 'سرنخ',
   options: {
-    model: { name: 'مدل', default: 'auto', values: {   // همه بدونِ اینترنت هم کار می‌کنند
-      auto: 'خودکار', strong: 'قوی (Stockfish)', fast: 'سریع (Stockfish)', simple: 'ساده و سبک',
+    model: { name: 'مدل', default: 'style', values: {   // همه بدونِ اینترنت هم کار می‌کنند
+      style: 'سبک خودتان', auto: 'خودکار', strong: 'قوی (Stockfish)', fast: 'سریع (Stockfish)', simple: 'ساده و سبک',
     } },
   },
   css: `
